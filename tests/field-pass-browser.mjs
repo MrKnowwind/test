@@ -629,7 +629,7 @@ async function loadout() {
     verify(m,w);
     assert.deepEqual(await verifySlotOrder('#loadout'),{squares:true,vertical:true,below:true,paired:true});
     assert.equal(m.source.width,0);
-    if(w>610) assert.ok(m.gear.width>m.carry.width);
+    assert.ok(m.gear.width<m.carry.width && m.portrait.height>1.7*m.portrait.width);
     report.loadout.solo.push({w,gearWidth:m.gear.width,carryWidth:m.carry.width,slotWidth:m.slots[0].width});
   }
   await page.setViewportSize({width:1440,height:900});

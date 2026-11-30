@@ -37,11 +37,12 @@ export function createBackpackView(actions: Action) {
   panel.id = 'backpack-panel';
   panel.hidden = true;
   panel.setAttribute('aria-labelledby','bag-title');
-  panel.innerHTML = `<div class="bag-window"><header><h2 id="bag-title">随身装备</h2><div id="bag-danger" role="status"></div><button id="bag-close" aria-label="关闭背包">×</button></header>
-  <div class="bag-columns"><div class="equipment"><h3>装备</h3><section id="loadout" class="gear-arrangement" aria-label="装备槽"><div class="gear-top"><canvas class="operator-portrait" aria-label="出击队员"></canvas><div class="gear-wearable-grid"></div></div><div class="gear-weapon-grid"></div></section></div>
+  panel.innerHTML = `<div class="bag-window"><header><h2 id="bag-title">随身装备</h2><div id="bag-danger" role="status"></div><button id="bag-close" type="button" aria-label="关闭背包">×</button></header>
+  <div class="bag-columns"><div class="equipment"><h3>装备</h3><section id="loadout" class="gear-arrangement" aria-label="装备槽"><div class="gear-top"><div class="portrait-frame"><canvas class="operator-portrait" aria-label="出击队员"></canvas></div><div class="gear-wearable-grid"></div></div><div class="gear-weapon-grid"></div></section></div>
   <div class="carry-column"><h3>携行 <span id="bag-size"></span></h3><div id="carry-grids"></div></div>
   <div class="bag-container" hidden><h3 id="container-title"></h3><div id="container-labels" class="loot-labels" hidden></div><div id="container-content"></div></div></div>
   <p id="bag-feedback" role="status"></p>
+  <footer class="bag-help"><span><kbd>Shift</kbd> + 点击快移</span><span><kbd>R</kbd> 旋转所选物品</span></footer>
   <dialog class="swap-preview"><h3>换包</h3><div class="swap-comparison"></div><button value="cancel">返回</button> <button value="confirm">确认装备</button></dialog></div>
   <aside id="drop-zone" aria-label="丢到地面"><strong>↓</strong><span>丢到地面</span></aside>
   <section id="bag-detail" aria-label="物品详情" hidden><button id="close-detail" aria-label="关闭物品详情">×</button><div id="selected-item"></div><div class="bag-actions"></div></section>`;
@@ -500,14 +501,22 @@ export function createBackpackView(actions: Action) {
     const pocketRow = document.createElement('div');
     pocketRow.className = 'pocket-row';
     pocketRow.setAttribute('aria-label', '随身袋');
-    g.append(pocketRow);
+    const pocketGroup = document.createElement('div');
+    const pocketTitle = document.createElement('h4');
+    pocketTitle.textContent = '随身袋';
+    pocketGroup.append(pocketTitle, pocketRow);
+    g.append(pocketGroup);
     for (const section of pockets) gridFor(pocketRow, section, 'bag', bag.entries);
     if (bag.equipped && isPack(bag.equipped.item)) {
       const sack = document.createElement('div');
       sack.className = 'pack-layout';
       sack.dataset.pack = bag.equipped.item;
       sack.setAttribute('aria-label', itemSpecs[bag.equipped.item].name);
-      g.append(sack);
+      const packGroup = document.createElement('div');
+      const packTitle = document.createElement('h4');
+      packTitle.textContent = itemSpecs[bag.equipped.item].name;
+      packGroup.append(packTitle, sack);
+      g.append(packGroup);
       for (const section of packs[bag.equipped.item]) gridFor(sack, section, 'bag', bag.entries);
     }
     q('#bag-size').textContent =

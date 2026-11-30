@@ -10,6 +10,15 @@
 
 - 集成发行版本 `npm test` 通过全部 141 项，`npm run build -- --base=./` 成功。用户已认可物品图鉴和离线试玩，发行走 `main` 的现有 Pages 工作流；不将本次未执行的 WebGL 浏览器复拍计为通过。
 
+## 2026-11-30 · 局内背包与 HUD 第二轮
+
+基线 `a3296ea`。背包和搜索共用实色顶部条与透明人物竖栏，携行和容器各自使用低不透明度的玻璃底。人物栏固定为 174 px，画面改为全身取景。罗盘、生命、弹量和小地图统一用港务青、琥珀及细边框区分信息。背包打开时宽屏淡化 HUD，窄屏和矮屏隐藏会重叠的 HUD。
+
+- `npm test` 通过 139 项，`npm run build -- --base=./` 通过。
+- Chromium 生产预览验证通过，涵盖 1440、1024、640 和 430 px 视口、逐件搜索、快移与 HUD 恢复。复现用 `node tests/raid-ui-browser.mjs http://127.0.0.1:4178/`，生产预览由 `npm run preview -- --port 4178` 启动。明亮码头和室内船舱的截图见 `test-results/raid-ui/`，改前对照见 `test-results/raid-ui-before/`。
+- 局内装备回归 `node tests/field-pass-browser.mjs dist test-results/raid-ui-regression loadout` 通过，可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定本机 Chromium。覆盖装备槽排序、登山包、人物竖栏、收起和装回武器、容器来源及物品检视。
+- 下一步由实机试玩确认人物栏比例和明暗场景下的玻璃强度。
+
 ## 2026-11-30 · 全图碰撞与开局物件复查
 
 基线 `aa8327c`。工业排水渠的三段开放水域和过滤池封闭通行，桥面与岸边路线保留。两端补齐看得见的护栏，渠内加格栅与进水口。处理厂高架设备台下的封闭底座补齐碰撞。掉落与创造模式物品生成先检查实际支撑和净空，无法落地时保留原物品状态。
