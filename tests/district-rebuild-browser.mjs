@@ -6,6 +6,7 @@ import { districtRoutes } from './fixtures/district-routes.mjs';
 
 const root = path.resolve(process.argv[2] ?? 'dist');
 const requested = (process.argv[3] ?? '').split(',').filter(Boolean);
+const featuresOnly = process.argv.includes('--features-only');
 const routes = requested.length ? districtRoutes.filter(route => requested.includes(route.id)) : districtRoutes;
 assert.equal(routes.length, requested.length || districtRoutes.length, 'Use valid, unique spawn IDs');
 const destination = path.resolve(process.argv[4] ?? 'test-results/district-rebuild');
@@ -44,12 +45,6 @@ try {
       paint = render;
       for (const callback of frame.values()) callback(time);
       paint = true;
-    };
-    const original = CanvasRenderingContext2D.prototype.fillText;
-    window.exitMapLabels = [];
-    CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
-      if (this.canvas.id === 'map-canvas' && /检查口|部公路出口/.test(value)) window.exitMapLabels.push(value);
-      return original.call(this, value, ...args);
     };
   });
 
@@ -109,7 +104,7 @@ try {
     await tick(1, 1000 / 60, true);
     await page.screenshot({ path: path.join(destination, name + '.jpg'), quality: 86, timeout: 60000 });
   }
-  for (const route of routes) {
+  for (const route of featuresOnly ? [] : routes) {
     await fresh(route.seed, true);
     assert.equal((await state()).spawn.id, route.id);
     for (const [x, z] of route.waypoints) await walkTo(x, z);
@@ -139,9 +134,11 @@ try {
       assert.equal((await state()).result, undefined);
       await page.keyboard.press('m');
       await tick();
-      const labels = await page.evaluate(() => window.exitMapLabels);
-      assert.ok(labels.includes(closed.label + ' · 本局未开放'), labels.join(', '));
-      assert.ok(labels.some(text => text.endsWith(' · 可撤离')), labels.join(', '));
+      await page.locator('#tactical-map:visible').waitFor();
+      const closedButton=page.locator(`#map-exits [data-exit="${closed.id}"]`);
+      assert.equal(await closedButton.getAttribute('aria-label'),closed.label+' · 本局未开放');
+      const open=exits.find(exit=>exit.openForSpawnSide===spawn.side);
+      assert.equal(await page.locator(`#map-exits [data-exit="${open.id}"]`).getAttribute('data-state'),'ready');
       await capture('map-' + spawn.side);
       report.closedExits.push(closed.id);
     }
