@@ -11,7 +11,7 @@ export function enamel(color: THREE.ColorRepresentation) {
 
 const metres = { asphalt:2.5, concrete:2, paving:2, plaster:2, panel:1.6, metal:1.2, paint:1.5,
   wood:1.2, tile:1.2, rubber:.6, fabric:.45, carpet:.9, cardboard:.8, ceiling:1.2, brick:1.5, deck:1.2 } as const;
-type Finish = keyof typeof metres;
+export type Finish = keyof typeof metres;
 const size=64;
 const maps = new Map<Finish, THREE.DataTexture>();
 const relief = new Map<Finish, THREE.DataTexture>();
@@ -46,7 +46,7 @@ function pixelTexture(pixels:Uint8Array<ArrayBuffer>, name:string, color=false) 
   return map;
 }
 
-function finishMap(kind: Finish) {
+export function finishMap(kind: Finish) {
   const existing=maps.get(kind);
   if(existing)return existing;
   const pixels=new Uint8Array(size*size*4);

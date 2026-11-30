@@ -279,11 +279,10 @@ export function createBackpackView(actions: Action) {
       h +
       ' * var(--cell));--item-color:' +
       (revealed ? spec.color : '#78909e');
-    b.style.setProperty('--icon-cells', String(Math.min(w, h)));
     b.title = revealed ? spec.name + ' · ' + tagLabels[spec.tag] + ' · ' + qualityLabels[spec.rank] : '未知物品';
     b.setAttribute('aria-label', revealed ? spec.name : b.title);
     if (revealed) {
-      b.append(itemIcon(e.item));
+      b.append(itemIcon(e.item,e.rotated));
       markIssued(b, e);
       if (e.quantity > 1 && spec.tag !== 'ammo') {
         const n = document.createElement('b');

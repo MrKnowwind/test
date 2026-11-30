@@ -46,7 +46,7 @@ export function createOutpostView(warehouse: ReturnType<typeof createWarehouse>,
     button.style.setProperty('--item-color',spec.color);
     button.title=spec.name+' ×'+entry.quantity;
     button.setAttribute('aria-label',spec.name);
-    const icon=itemIcon(entry.item); icon.classList.toggle('rotated',entry.rotated);
+    const icon=itemIcon(entry.item,entry.rotated);
     button.append(icon);
     if(entry.quantity>1){
       const count=document.createElement('small');count.textContent=String(entry.quantity);button.append(count);

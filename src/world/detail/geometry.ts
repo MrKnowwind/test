@@ -102,8 +102,21 @@ export function bevelShape(parent: THREE.Object3D, material: THREE.Material, out
   return mesh(parent, geometry, material);
 }
 
+// Reproject baked prop triangles at the authored metre scale, while keeping
+// printed markings and other custom UVs untouched.
+function reprojectPropUV(geometry:THREE.BufferGeometry,metres:number) {
+  const p=geometry.getAttribute('position'),uv=geometry.getAttribute('uv');
+  if(!uv)return;
+  const point=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3();
+  for(let i=0;i<p.count;i+=3){
+    point.fromBufferAttribute(p,i);a.fromBufferAttribute(p,i+1).sub(point);b.fromBufferAttribute(p,i+2).sub(point);a.cross(b);
+    const x=Math.abs(a.x),y=Math.abs(a.y),z=Math.abs(a.z),floor=y>=x&&y>=z,side=!floor&&x>=z;
+    for(let j=i;j<i+3;j++)uv.setXY(j,(side?p.getZ(j):p.getX(j))/metres,(floor?p.getZ(j):p.getY(j))/metres);
+  }
+}
+
 // Merge rigid details per prop so distant props still cull independently.
-export function mergeRigidDetails(root: THREE.Group, keep: readonly THREE.Object3D[] = []) {
+export function mergeRigidDetails(root: THREE.Group, keep: readonly THREE.Object3D[] = [],minParts=4,reproject=false) {
   const batches = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]>();
   for (const child of root.children) {
     if (!(child instanceof THREE.Mesh) || Array.isArray(child.material) || child.material.transparent || keep.includes(child)) continue;
@@ -113,11 +126,13 @@ export function mergeRigidDetails(root: THREE.Group, keep: readonly THREE.Object
     batches.set(key, batch);
   }
   for (const batch of batches.values()) {
-    if (batch.length < 4) continue;
+    if (batch.length < minParts) continue;
     const geometries = batch.map(child => {
       child.updateMatrix();
       const geometry = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
-      return geometry.applyMatrix4(child.matrix);
+      geometry.applyMatrix4(child.matrix);
+      if(reproject&&typeof child.material.userData.finishMetres==='number')reprojectPropUV(geometry,child.material.userData.finishMetres);
+      return geometry;
     });
     const combined = mergeGeometries(geometries);
     geometries.forEach(geometry => geometry.dispose());

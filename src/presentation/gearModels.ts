@@ -1,20 +1,29 @@
 import * as THREE from 'three';
-import { block, oval, rod } from './modelParts.ts';
-import { pigment } from './shell.ts';
+import { block, oval, rod,part,batchRigid } from './modelParts.ts';
+import { itemPigment as pigment } from './itemFinishes.ts';
 import { styleCharacter } from './celShading.ts';
-import { makePistol, makeKnife } from './viewmodelModels.ts';
-import { isShield, itemSpecs, shields, headDevices, type ShieldId, type HeadId, type ItemId } from '../raid/catalog.ts';
-import { setModelIcon } from '../ui/itemArt.ts';
+import { isShield, itemSpecs, shields, type ShieldId, type HeadId } from '../raid/catalog.ts';
+
+function silhouette(parent:THREE.Group,material:THREE.MeshStandardMaterial,points:readonly [number,number][],thickness:number,z:number,bevel=.006){
+  const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:thickness,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:6});geometry.translate(0,0,-thickness/2);return part(parent,geometry,material,[0,0,z]);
+}
 
 // One shared asset for the equipment portrait, recharge prop and inventory thumbnail.
 export function makeGearModel(item:ShieldId|HeadId|'shield-cell') {
-  const root=new THREE.Group(),ink=pigment(0x263c50),steel=pigment(0x97b5bc),white=pigment(0xe3ece2);
+  const root=new THREE.Group(),ink=pigment(0x263c50,'fabric'),steel=pigment(0x97b5bc,'metal'),white=pigment(0xe3ece2,'paint'),rubber=pigment(0x263941,'rubber'),trim=pigment(0x536a71,'fabric');
   if(isShield(item)){
-    const color=new THREE.Color(itemSpecs[item].color),shell=pigment(color.getHex()),glow=pigment(color.getHex(),.65);
-    block(root,ink,[.36,.36,.075],[0,0,0],.035);
+    const color=new THREE.Color(itemSpecs[item].color),shell=pigment(color.getHex(),'panel'),glow=pigment(color.getHex(),'paint',.45),piping=pigment(color.clone().multiplyScalar(.66),'paint');
+    silhouette(root,ink,[[-.142,-.177],[.142,-.177],[.177,-.115],[.177,.065],[.133,.168],[.095,.174],[.067,.128],[-.067,.128],[-.095,.174],[-.133,.168],[-.177,.065],[-.177,-.115]],.072,0,.009);
+    silhouette(root,rubber,[[-.123,-.157],[.123,-.157],[.153,-.107],[.153,.086],[.095,.139],[-.095,.139],[-.153,.086],[-.153,-.107]],.018,-.039,.004);
     const tier = shields[item] / 25;
     for(const s of [-1,1]){
       block(root,ink,[.055,.28,.078],[s*.14,.18,-.014],.022).rotation.z=s*.14;
+      block(root,trim,[.055,.122,.045],[s*.142,.205,.029],.017).rotation.z=s*.14;
+      for(const y of [.166,.212,.253])block(root,steel,[.043,.006,.009],[s*(.141+(y-.212)*.14),y,.054],.002).rotation.z=s*.14;
+      block(root,rubber,[.079,.041,.066],[s*.173,-.073,-.004],.012);
+      block(root,piping,[.052,.016,.021],[s*.174,-.072,.039],.004);
+      for(let k=0;k<6;k++)block(root,trim,[.006,.017,.005],[s*.168,-.131+k*.042,.040],.001);
       if(tier===1){
         block(root,steel,[.065,.12,.022],[s*.141,.073,.057],.012);
         block(root,ink,[.102,.096,.060],[s*.107,-.110,.043],.015);
@@ -45,49 +54,42 @@ export function makeGearModel(item:ShieldId|HeadId|'shield-cell') {
       block(root,ink,[.084,.056,.018],[0,.018,.083],.008);
       block(root,glow,[.050,.015,.008],[0,.019,.095],.005);
     }else{
-      const ring=new THREE.Mesh(new THREE.TorusGeometry(tier===5?.046:.035,.009,tier===5?14:10,6),glow);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(tier===5?.046:.035,.009,8,tier===5?20:12),glow);
       ring.position.set(0,.020,.098);root.add(ring);
       oval(root,ink,[.025,.025,.011],[0,.020,.100]);oval(root,glow,[.014,.014,.008],[0,.020,.112]);
     }
     for(let j=0;j<shields[item]/25;j++)block(root,glow,[.015,.031,.009],[(j-(shields[item]/25-1)/2)*.018,-.095,.089],.003);
+    // Small edge fittings, painted badges and meter marks distinguish tier silhouettes.
+    for(const s of [-1,1]){
+      block(root,steel,[.027,.015,.023],[s*.087,-.143,.052],.004);
+      block(root,piping,[.024,.008,.009],[s*.067,-.140,.073],.002);
+      if(tier>=3)block(root,glow,[.042,.009,.011],[s*.09,.124,.089],.003).rotation.z=s*.24;
+    }
+    silhouette(root,trim,[[-.078,-.16],[.078,-.16],[.089,-.146],[-.089,-.146]],.014,.038,.003);
   }else if(item==='head-scout'||item==='head-survey'){
-    const mine=item==='head-survey',shell=pigment(mine?0xeabc54:0xe3a650),band=pigment(0x41596a);
+    const mine=item==='head-survey',shell=pigment(mine?0xeabc54:0xe3a650,'paint'),band=pigment(0x41596a,'rubber'),lightStripe=pigment(0xe8e7ce,'paint');
     const dome=new THREE.Mesh(new THREE.SphereGeometry(1,32,16,0,Math.PI*2,0,Math.PI*.51),shell);dome.scale.set(.159,.14,.161);root.add(dome);
-    oval(root,shell,[.174,.014,.187],[0,0,.024]);
-    block(root,shell,[.045,.024,.29],[0,.108,-.018],.018);
-    for(const s of [-1,1])block(root,band,[.035,.021,.063],[s*.149,.018,-.021],.007);
+    // Solid annular brim and dark inner rim, so the underside reads as a shell.
+    const brimShape=new THREE.Shape();brimShape.absellipse(0,.024,.174,.187,0,Math.PI*2,false);const hole=new THREE.Path();hole.absellipse(0,0,.141,.145,0,Math.PI*2,true);brimShape.holes.push(hole);
+    const brim=new THREE.ExtrudeGeometry(brimShape,{depth:.011,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2,curveSegments:20});brim.rotateX(Math.PI/2);part(root,brim,shell,[0,.006,0]);
+    const lining=band.clone();lining.side=THREE.DoubleSide;const liner=new THREE.Mesh(new THREE.SphereGeometry(1,28,12,0,Math.PI*2,0,Math.PI*.50),lining);liner.scale.set(.144,.127,.146);root.add(liner);
+    block(root,shell,[.045,.024,.27],[0,.108,-.013],.018);
+    for(const s of [-1,1]){
+      block(root,band,[.035,.025,.063],[s*.149,.018,-.021],.007);
+      block(root,steel,[.025,.013,.038],[s*.162,.021,-.021],.004);
+      block(root,lightStripe,[.018,.027,.085],[s*.154,.046,.043],.008);
+      block(root,band,[.023,.04,.048],[s*.123,-.006,-.048],.008);
+    }
     if(mine){
       block(root,band,[.20,.044,.033],[0,.045,.139],.012);
-      const glint=pigment(0xffedb5,.8);rod(root,ink,[0,.058,.151],[0,.058,.202],.045,.038,20);rod(root,steel,[0,.058,.198],[0,.058,.21],.037,.032,20);rod(root,glint,[0,.058,.211],[0,.058,.215],.026,.029,20);
+      const glint=pigment(0xffedb5,'paint',.7);rod(root,ink,[0,.058,.151],[0,.058,.202],.045,.038,20);rod(root,steel,[0,.058,.198],[0,.058,.21],.037,.032,20);rod(root,glint,[0,.058,.211],[0,.058,.215],.026,.029,20);
+      for(const x of [-.045,.045])block(root,steel,[.014,.019,.014],[x,.055,.167],.003);
     }
   }else{
-    const cyan=pigment(0x6de5cf,.6);block(root,ink,[.065,.125,.057],[0,0,0],.013);block(root,steel,[.061,.089,.052],[0,0,0],.009);
+    const cyan=pigment(0x6de5cf,'paint',.42);block(root,rubber,[.065,.125,.057],[0,0,0],.013);block(root,steel,[.061,.089,.052],[0,0,0],.009);
     block(root,cyan,[.04,.067,.009],[0,0,.031],.006);for(const y of [-.05,.05])block(root,white,[.063,.017,.055],[0,y,0],.004);block(root,ink,[.027,.016,.036],[0,.071,0],.004);
     for(let i=0;i<3;i++)block(root,white,[.025,.006,.005],[0,-.019+i*.017,.038],.002);
+    for(const s of [-1,1])for(const y of [-.036,0,.036])block(root,rubber,[.007,.009,.045],[s*.031,y,0],.002);
   }
-  styleCharacter(root);return root;
-}
-
-export async function renderModelIcons(renderer:THREE.WebGLRenderer,progress?:(completed:number,total:number)=>Promise<void>){
-  const scene=new THREE.Scene(),light=new THREE.DirectionalLight(0xfff0de,2.5);light.position.set(-2,4,5);
-  scene.add(light,new THREE.HemisphereLight(0xffffff,0x9fb9d4,2));
-  const rim=new THREE.DirectionalLight(0x8cdadf,1.3);rim.position.set(3,2,-3);scene.add(rim);
-  const size=192,target=new THREE.WebGLRenderTarget(size,size,{samples:2}),pixels=new Uint8Array(size*size*4);
-  target.texture.colorSpace=THREE.SRGBColorSpace;
-  const before=renderer.getRenderTarget(),color=renderer.getClearColor(new THREE.Color()),alpha=renderer.getClearAlpha();
-  try{
-    const items=['pistol','knife',...Object.keys(shields),...Object.keys(headDevices),'shield-cell'] as ItemId[];
-    let completed=0;
-    for(const item of items){
-      const model=new THREE.Group();let direction=new THREE.Vector3(.7,.43,3);
-      if(item==='pistol'){const p=makePistol(model);p.right.root.removeFromParent();p.left.root.removeFromParent();p.flash.removeFromParent();direction.set(3,.35,.45);styleCharacter(model);}
-      else if(item==='knife'){const k=makeKnife(model);k.right.wrist.parent?.removeFromParent();model.rotation.y=Math.PI/2;direction.set(.15,3,.3);styleCharacter(model);}
-      else model.add(makeGearModel(item as ShieldId|HeadId|'shield-cell'));
-      scene.add(model);model.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3()),dimensions=box.getSize(new THREE.Vector3()),span=Math.max(dimensions.x,dimensions.y,dimensions.z)*.64;
-      const camera=new THREE.OrthographicCamera(-span,span,span,-span,.001,20);camera.position.copy(center).add(direction.normalize().multiplyScalar(4));camera.lookAt(center);
-      renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.render(scene,camera);renderer.readRenderTargetPixels(target,0,0,size,size,pixels);
-      const canvas=document.createElement('canvas');canvas.width=canvas.height=size;const ctx=canvas.getContext('2d')!,img=ctx.createImageData(size,size);for(let y=0;y<size;y++)img.data.set(pixels.subarray((size-1-y)*size*4,(size-y)*size*4),y*size*4);ctx.putImageData(img,0,0);setModelIcon(item,canvas);scene.remove(model);
-      completed++;if(progress&&completed%2===0)await progress(completed,items.length);
-    }
-  }finally{renderer.setRenderTarget(before);renderer.setClearColor(color,alpha);target.dispose();}
+  batchRigid(root);styleCharacter(root);return root;
 }

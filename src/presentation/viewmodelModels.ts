@@ -4,10 +4,12 @@ import type { Point } from './modelParts.ts';
 import { pigment, shell } from './shell.ts';
 import { tailoring } from './sculpt.ts';
 import { fingerGeometry, palmGeometry } from './handGeometry.ts';
+import { itemPigment,itemDecal } from './itemFinishes.ts';
 
-const slideSteel=pigment(0xe6eef1), wornSteel=pigment(0x9cb5d3), blueSteel=pigment(0x34466c);
-const polymer=pigment(0x38798c), gunRubber=pigment(0x243650), bore=pigment(0x192639);
-const brass=pigment(0xffab65), sightPaint=pigment(0x74ffeb,.54), signal=pigment(0xfd785e);
+// Paint and surface finish only: these are the existing fictional game silhouettes.
+const slideSteel=itemPigment(0xe6eef1,'metal'), wornSteel=itemPigment(0x9cb5d3,'metal'), blueSteel=itemPigment(0x34466c,'paint');
+const polymer=itemPigment(0x38798c,'paint'), gunRubber=itemPigment(0x243650,'rubber'), bore=pigment(0x192639);
+const brass=itemPigment(0xffab65,'metal'), sightPaint=itemPigment(0x74ffeb,'paint',.28), signal=itemPigment(0xfd785e,'paint');
 const sleeve=pigment(0x336f88), cloth=pigment(0x96e9df), webbing=pigment(0xec795e);
 const glove=pigment(0x344765), gloveSeam=pigment(0x7ad0c7), knuckle=pigment(0xddedf0);
 
@@ -29,22 +31,9 @@ function slideSection(parent: THREE.Object3D, length: number, z: number) {
 }
 
 function pistolStamp(parent: THREE.Object3D) {
-  if (typeof document === 'undefined') return;
-  const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 96;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#253653';
-  ctx.font = '500 42px monospace'; ctx.fillText('SALTLINE  /  03', 12, 43);
-  ctx.font = '24px monospace'; ctx.fillText('SALTLINE  S-01482', 12, 80);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 8;
   for (const side of [-1, 1]) {
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(.065, .0122),
-      new THREE.MeshStandardMaterial({ map, transparent: true, roughness: .79, depthWrite: false }));
-    label.position.set(side * .0312, .003, -.119);
+    const label=itemDecal(parent,'pistol',.048,.014,side*.0315,.003,-.132,'side','dark');
     label.rotation.y = side * Math.PI / 2;
-    parent.add(label);
   }
 }
 
