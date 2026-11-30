@@ -39,7 +39,7 @@ try {
     const pitch = Math.atan2(target.position[1] - eye[1], Math.hypot(target.position[0] - eye[0], target.position[2] - eye[2]));
     await pose(feet, yaw, pitch);
     await wait(id => document.querySelector('#prompt').textContent.includes(id), target.label);
-    await page.keyboard.press('e');
+    await page.keyboard.press('f');
     await page.locator('#backpack-panel').waitFor({ state: 'visible' });
     assert.ok((await state()).searched.includes(id));
   }
@@ -149,7 +149,7 @@ try {
   await wait(() => document.querySelector('#prompt').textContent.includes('配电'));
   assert.equal((await state()).countdown, undefined);
   await pose([16, lab.y, -166.7], 0, -.16);
-  await page.keyboard.press('e');
+  await page.keyboard.press('f');
   await wait(() => window.raidQA.state().flags.includes('lab-power'));
   await pose(labLift);
   await wait(() => !!window.raidQA.state().countdown);
@@ -176,7 +176,7 @@ try {
     await page.keyboard.up('w');
     report.walkedRoute.points.push((await state()).feet);
   }
-  await page.keyboard.press('e');
+  await page.keyboard.press('f');
   await wait(() => window.raidQA.state().result?.outcome === 'extracted');
   report.checks.push('complete spawn-to-highway extraction using real walking without position teleportation');
   report.materialResources = await page.evaluate(() => performance.getEntriesByType('resource')

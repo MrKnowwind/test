@@ -68,3 +68,14 @@ test('camera preferences persist and older settings keep their controls and new 
   saveSettings(storage, settings);
   assert.deepEqual(readSettings(storage), settings);
 });
+
+test('old default interaction migrates to F while explicit remaps survive',()=>{
+  let saved=JSON.stringify({bindings:{interact:['KeyE']}});
+  const storage={getItem:()=>saved,setItem:(_,value)=>{saved=value;}};
+  assert.deepEqual(readSettings(storage).bindings.interact,['KeyF']);
+  saved=JSON.stringify({bindings:{interact:['KeyE'],map:['KeyF']}});
+  assert.deepEqual(readSettings(storage).bindings.interact,['KeyE']);
+  const settings=readSettings(storage);
+  saveSettings(storage,settings);
+  assert.deepEqual(readSettings(storage).bindings,settings.bindings);
+});

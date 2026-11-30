@@ -5,7 +5,6 @@ import type { createInput } from './input.ts';
 const radius = .36;
 const standingHeight = 1.8;
 const crouchingHeight = 1.12;
-const climbDuration = .62;
 const sensitivity = .0022;
 export const movement = {
   walk: 4.5, sprint: 7.5, acceleration: 44, braking: 48, airControl: 8,
@@ -20,7 +19,7 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
   let crouchRequested = false, crouched = false, eyeHeight = 1.65, sprintTime = 0;
   let holdConsumed = false, usesHold = false;
   let slide: { x: number; z: number; speed: number } | undefined;
-  let climb: { from: Vec3; ledge: Ledge; elapsed: number } | undefined;
+  let climb: { from: Vec3; ledge: Ledge; elapsed: number; duration:number; vault:boolean } | undefined;
   let velocityX = 0, velocityZ = 0, groundSpeed = 0, sprinting = false;
   let stepPhase = 0, eyeOffset = 0, roll = 0, landing = 0;
   const forwardRay = new Vector3();
@@ -29,7 +28,7 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
     camera.position.set(feet[0], feet[1] + eyeHeight + eyeOffset, feet[2]);
     let viewPitch = pitch + recoil;
     if (climb) {
-      const t = climb.elapsed / climbDuration, hand = climb.ledge.left;
+      const t = climb.elapsed / climb.duration, hand = climb.ledge.left;
       const dy = hand[1] - camera.position.y;
       const distance = Math.hypot(hand[0]-feet[0], hand[2]-feet[2]);
       const focus = MathUtils.clamp(Math.atan2(dy,distance)+.19, pitch-.52, pitch);
@@ -67,7 +66,7 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
     get busy() { return !!climb || !!slide; },
     get grounded() { return grounded(); },
     get climbPose(): ClimbPose | undefined {
-      return climb && { left: climb.ledge.left, right: climb.ledge.right, progress: climb.elapsed / climbDuration };
+      return climb && { left: climb.ledge.left, right: climb.ledge.right, progress: climb.elapsed / climb.duration, vault:climb.vault };
     },
     interrupt,
     kick(amount: number) { recoil = Math.min(.07, recoil + amount); },
@@ -146,14 +145,14 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
         verticalSpeed = 0;
       } else if (world.moveBody && world.groundHeight) {
         if (input.jumpPressed && !climb && !slide && !launchedFromSlide && !crouched) {
-          const ledge = !onGround && world.climbLedge?.(feet, direction, radius, standingHeight);
-          if (ledge) climb = { from: feet, ledge, elapsed: 0 };
+          const ledge = world.climbLedge?.(feet, direction, radius, standingHeight, onGround);
+          if (ledge) climb = { from: feet, ledge, elapsed: 0, duration:onGround?.48:.67, vault:onGround };
           else if (onGround) verticalSpeed = movement.jumpSpeed;
         }
         if (climb) {
           velocityX = velocityZ = 0;
           climb.elapsed += dt;
-          const t = Math.min(1, climb.elapsed / climbDuration);
+          const t = Math.min(1, climb.elapsed / climb.duration);
           const lift = MathUtils.smoothstep(t, .32, .77), reach = MathUtils.smoothstep(t, .68, 1);
           const to = climb.ledge.landing, start = climb.from;
           feet = world.moveBody(feet, MathUtils.lerp(start[0], to[0], reach)-feet[0],

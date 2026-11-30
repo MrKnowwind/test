@@ -6,6 +6,7 @@ export function createInput(canvas: HTMLCanvasElement, settings = defaultSetting
   const ownsPointer = () => document.pointerLockElement === canvas;
   let lookX = 0, lookY = 0, captureReady = ownsPointer();
   let medicineDown: number | undefined, medicineRelease: 'quick' | 'confirm' | undefined;
+  let interactReleased = false;
   const locked = () => captureReady && ownsPointer();
   const held = (action: InputAction) => settings.bindings[action].some(code => keys.has(code));
   const tapped = (action: InputAction) => settings.bindings[action].some(code => pressed.has(code));
@@ -16,7 +17,7 @@ export function createInput(canvas: HTMLCanvasElement, settings = defaultSetting
     pressed.add(code);
   }
   function release(code: string) {
-    keys.delete(code);
+    if(keys.delete(code)&&settings.bindings.interact.includes(code)&&!held('interact'))interactReleased=true;
     if (settings.bindings.medicine.includes(code) && !held('medicine') && medicineDown !== undefined) {
       medicineRelease = performance.now() - medicineDown >= 330 ? 'confirm' : 'quick';
       medicineDown = undefined;
@@ -24,6 +25,7 @@ export function createInput(canvas: HTMLCanvasElement, settings = defaultSetting
   }
   function clear() {
     medicineDown = medicineRelease = undefined;
+    interactReleased = false;
     keys.clear();
     pressed.clear();
     lookX = lookY = 0;
@@ -74,11 +76,12 @@ export function createInput(canvas: HTMLCanvasElement, settings = defaultSetting
         lookX: lookX * settings.sensitivity, lookY: lookY * settings.sensitivity,
         aiming: held('aim'), switchTo: slots.find(([action]) => tapped(action))?.[1],
         attackPressed: held('attack') || tapped('attack'),
-        reloadPressed: tapped('reload'), interactPressed: tapped('interact'),
+        reloadPressed: tapped('reload'), interactPressed: tapped('interact'), interactHeld:held('interact'), interactReleased,
         mapPressed: tapped('map'), backpackPressed: tapped('backpack'),
         jumpPressed: tapped('jump'), ammoPressed: tapped('ammo'),
       };
       medicineRelease = undefined;
+      interactReleased = false;
       pressed.clear();
       lookX = lookY = 0;
       return frame;

@@ -12,11 +12,15 @@ import {
 import { itemSpecs, isPack, packs, pockets, equipSlot, isShield, shieldCharge, shields, isHead, headDevices, tagLabels, qualityLabels, gearLayout, type EquipSlot, type Section, type ItemId } from '../raid/catalog.ts';
 import type { SearchContainer, SearchEntry } from '../raid/containerSearch.ts';
 import type { MapInteraction } from '../contracts/demo.ts';
+import type { GroundLoot } from '../player/nearbyLoot.ts';
 type Bag = ReturnType<typeof createBackpack>;
 type Action = {
   close(): void;
   closeKey(code: string): boolean;
   take(id: string, entry: number, p?: Placement, quantity?:number): boolean;
+  collectNearby(id:string):boolean;
+  inspectNearby(target:GroundLoot):void;
+  groundCargo(id:string):Cargo|undefined;
   put(id:string,entry:number):boolean;
   use(id: number): boolean;
   discard(s:Selection,container?:string): boolean;
@@ -47,6 +51,7 @@ export function createBackpackView(actions: Action) {
   let bag: Bag,
     target: MapInteraction | undefined,
     source: SearchContainer | undefined,
+    nearby: GroundLoot[] | undefined,
     selected: Selection | undefined;
   let count = -1,
     dragging = false, draggingPack=false,
@@ -423,7 +428,7 @@ export function createBackpackView(actions: Action) {
   function renderSource() {
     const dest = q('#container-content');
     dest.replaceChildren();
-    q('#container-title').textContent = target?.label ?? '物品详情';
+    q('#container-title').textContent = nearby ? '地面物品' : target?.label ?? '物品详情';
     const labels = q('#container-labels');
     labels.replaceChildren();
     labels.hidden = !source?.contents;
@@ -435,8 +440,36 @@ export function createBackpackView(actions: Action) {
         labels.append(chip);
       }
     }
-    q('.bag-container').hidden = !target;
-    panel.classList.toggle('has-source', !!target);
+    q('.bag-container').hidden = !target&&!nearby;
+    panel.classList.toggle('has-source', !!target||!!nearby);
+    if(nearby){
+      const list=document.createElement('div');
+      list.className='nearby-loot';
+      for(const t of nearby){
+        const cargo=actions.groundCargo(t.id);
+        if(!cargo)continue;
+        const collect=()=>{
+          if(!actions.collectNearby(t.id)){msg('无法拾取，请检查距离和背包空间');return;}
+          nearby=nearby?.filter(item=>item.id!==t.id);
+          clearSelection();refresh();
+        };
+        const row=button(list,'',()=>{
+          openDetail(row,cargo);
+          if(isPack(t.item))button(q('.bag-actions'),'查看背包',()=>actions.inspectNearby(t));
+          else button(q('.bag-actions'),'拾取',collect);
+          positionDetail();
+        });
+        row.className='nearby-loot-item';
+        row.dataset.groundLoot=t.id;
+        const quantity=document.createElement('small');
+        quantity.textContent=cargo.quantity>1?'×'+cargo.quantity:'';
+        row.append(itemIcon(t.item),itemNameLabel(t.item),quantity);
+        row.ondblclick=()=>isPack(t.item)?actions.inspectNearby(t):collect();
+      }
+      if(!list.children.length)list.textContent='附近没有可拾取的物品';
+      dest.append(list);
+      return;
+    }
     if (target?.kind === 'loose' && isPack(target.item)) {
       const t = target;
       const gear = button(dest, t.label, () => {
@@ -568,11 +601,12 @@ export function createBackpackView(actions: Action) {
     get activeContainer() {
       return target?.id;
     },
-    show(b: Bag, t?: MapInteraction, c?: SearchContainer) {
+    show(b: Bag, t?: MapInteraction, c?: SearchContainer, ground?: GroundLoot[]) {
       bag = b;
       target = t;
       source = c;
-      q('#bag-title').textContent=t?.kind==='loot'?'搜索容器':t?'查看物资':'随身装备';
+      nearby=ground;
+      q('#bag-title').textContent=ground?'附近物品':t?.kind==='loot'?'搜索容器':t?'查看物资':'随身装备';
       clearSelection();
       msg('');
       panel.hidden = false;

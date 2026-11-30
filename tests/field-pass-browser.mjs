@@ -136,7 +136,7 @@ async function bags() {
       await press('Escape');
       await page.selectOption('#creative-item',pack); await click('#creative-drop'); await resume();
       await page.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('查看'),undefined,{polling:25,timeout:5000});
-      await press('e');await click('button.pack-source');await page.getByRole('button',{name:'装备此包'}).click({force:true,timeout:5000});
+      await press('f');await click('button.pack-source');await page.getByRole('button',{name:'装备此包'}).click({force:true,timeout:5000});
       const confirm=page.getByRole('button',{name:'确认装备'});
       if(await confirm.isVisible())await confirm.click({force:true});
     }else await press('Tab');
@@ -226,16 +226,16 @@ async function exits() {
   assert.ok((await state()).countdown.remaining<4);await pose([26,0,166]);await tick();assert.ok(!(await state()).countdown);
   await pose([189,0,-90]);await tick();assert.ok(!(await state()).countdown);
   await pose(labLift);await tick();assert.ok(!(await state()).countdown);
-  await pose([16,lab.y,-166.7],0,-.16);await press('e');assert.ok((await state()).flags.includes('lab-power'));
+  await pose([16,lab.y,-166.7],0,-.16);await press('f');assert.ok((await state()).flags.includes('lab-power'));
   await pose([labLift[0],researchPad.height,labLift[2]]);await tick(730);assert.ok(!(await state()).result && !(await state()).countdown);
-  await pose([16,lab.y,-166.7],0,-.16);await press('e');await pose(labLift);
+  await pose([16,lab.y,-166.7],0,-.16);await press('f');await pose(labLift);
   await tick(360);await capture('lift-countdown');await tick(370);assert.equal((await state()).result?.exitId,'lab-lift');
   report.exits='Practice mode: automatic road entry and exit, missing card, locked lift, wrong-floor departure, recall and successful B1 extraction.';
 }
 async function service() {
   await start();
   const [x,y,z] = await page.evaluate(() => raidQA.state().interactions.find(t=>t.id==='duty-card').position);
-  await pose([x,y-1.12,z+1.50],0,-.34);await tick();await press('e');await tick(300);
+  await pose([x,y-1.12,z+1.50],0,-.34);await tick();await press('f');await tick(300);
   const card=page.locator('.source-item.revealed').filter({has:page.locator('[alt="维修卡"]')});
   const item=page.getByRole('button',{name:'维修卡',exact:true});
   if(await item.count())await item.click({modifiers:['Shift'],force:true});
@@ -251,7 +251,7 @@ async function service() {
   assert.ok(drop, 'the discarded card must exist on the ground');
   const feet=(await state()).feet, [dropX,dropY,dropZ]=drop.position;
   await pose(feet,Math.atan2(feet[0]-dropX,feet[2]-dropZ),Math.atan2(dropY-feet[1]-1.65,Math.hypot(dropX-feet[0],dropZ-feet[2])));
-  await tick();await press('e');
+  await tick();await press('f');
   const recovered = await state();
   assert.equal(recovered.items['service-card'],1,JSON.stringify({feet,drop,recovered,prompt:await page.locator('#prompt').textContent()}));
   await tick(310);const result=(await state()).result;
@@ -359,7 +359,7 @@ async function aim(id) {
 
 async function searchCase(id) {
   await aim(id);
-  await press('e');
+  await press('f');
   const seconds=await page.evaluate(item=>raidQA.state().containers.find(c=>c.id===item)
     .entries.reduce((total,entry)=>total+entry.duration,0),id);
   await tick(Math.ceil((seconds+.3)*60));
@@ -385,7 +385,7 @@ async function research() {
   assert.match(await page.locator('#floor').textContent(),/科研主楼 · 2F/);
   await aim('research-upper');
   await capture('03-research-upper');
-  await press('e');
+  await press('f');
   await tick(165);
   await page.locator('.source-item.revealed').first().waitFor({timeout:10000});
   assert.ok(await page.evaluate(()=>raidQA.state().searched.includes('research-upper')));
@@ -406,7 +406,7 @@ async function research() {
   await height(researchPad.height);
   await walkRoute([[40.5,-159],[16,-159],[16,-166.7]]);
   await aim('lab-power-panel');
-  await press('e');
+  await press('f');
   assert.ok((await state()).flags.includes('lab-power'));
   await walkRoute([[16,-159],[15.4,-155]]);
   await capture('06-research-b1-lift');
@@ -595,7 +595,7 @@ async function loadout() {
   await click('#creative-drop');
   await resume();
   await page.waitForFunction(()=>document.querySelector('#prompt').textContent.includes('查看'),undefined,{polling:25,timeout:5000});
-  await press('e');
+  await press('f');
   await click('button.pack-source');
   await page.getByRole('button',{name:'装备此包'}).click({force:true});
   const confirm=page.getByRole('button',{name:'确认装备'});
@@ -646,7 +646,7 @@ async function loadout() {
   await closeBag();
   await pose([93.4,innPad.height,130.23]);
   await aim('inn-reception');
-  await press('e');
+  await press('f');
   await page.locator('.bag-container').waitFor({state:'visible'});
   assert.deepEqual(await page.locator('#container-labels span').allTextContents(),['档案柜','文件档案','生活用品']);
   for(const [w,h] of viewports){
@@ -695,7 +695,7 @@ async function interiors() {
   const source=await page.evaluate(()=>raidQA.state().interactions.find(target=>target.id==='lab-research').position);
   await pose([source[0],lab.y,source[2]+1.65]);
   await aim('lab-research');
-  await press('e');
+  await press('f');
   const original=await page.evaluate(()=>raidQA.state().containers.find(c=>c.id==='lab-research').entries);
   await tick(Math.ceil((original.reduce((n,e)=>n+e.duration,0)+.3)*60));
   const red=page.locator('#container-content').getByRole('button',{name:'绝版光谱标定片',exact:true});

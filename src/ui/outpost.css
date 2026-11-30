@@ -194,6 +194,13 @@
 #backpack-panel #carry-grids .section-grid,
 #backpack-panel #container-content .section-grid { --cell: var(--raid-cell); }
 #container-content .pack-source { display: inline-flex; align-items: center; gap: 8px; }
+.nearby-loot { display:grid; gap:5px; }
+#backpack-panel #container-content .nearby-loot-item {
+  display:grid; grid-template-columns:var(--raid-cell) minmax(0,1fr) auto;
+  align-items:center; gap:8px; padding:5px; text-align:left; line-height:1.3;
+}
+.nearby-loot-item .item-icon { display:block; width:var(--raid-cell); height:var(--raid-cell); object-fit:contain; margin:0; }
+.nearby-loot-item .item-name { overflow-wrap:anywhere; }
 .pack-source .item-icon { width: 33px; height: 33px; }
 .bag-cell,.source-cell { background: #223233; border-color: #6f8d834e; }
 #backpack-panel .bag-cell,#backpack-panel .source-cell { background: #0d2028ba; border-color: #8bb2b451; }

@@ -6,6 +6,7 @@ import { createCombat } from '../combat/createCombat.ts';
 import type { EnemyState, MapInteraction } from '../contracts/demo.ts';
 import { createPlayer, findInteraction, movement } from '../player/controller.ts';
 import { createInput } from '../player/input.ts';
+import { nearbyHoldSeconds, nearbyLoot } from '../player/nearbyLoot.ts';
 import { bindingName, readSettings, saveSettings } from '../player/settings.ts';
 import { createRaidEnemy } from '../presentation/enemyVisuals.ts';
 import { createShotEffects } from '../presentation/shotEffects.ts';
@@ -162,6 +163,11 @@ async function startGame() {
       if(taken && source)pickedUp(source.item,amount);
       return taken;
     },
+    groundCargo:id=>run.raid.ground.get(id),
+    collectNearby:collectGround,
+    inspectNearby(target){
+      if(reachable(target.id)&&run.raid.ground.has(target.id))openTarget(target);
+    },
     equip(from,id) {
       if(from!=='carried'&&!reachable(from))return false;
       const changed=run.raid.equipPack(from,id,dropPoint());if(!changed)return false;
@@ -282,6 +288,23 @@ async function startGame() {
     const distance=d.length();d.normalize();
     return distance<=3 && run.map.blockedDistance(eye,[d.x,d.y,d.z],Math.max(0,distance-.24))===null;
   }
+  function collectGround(id:string){
+    const cargo=run.raid.ground.get(id);
+    if(!cargo||!reachable(id)||!run.raid.collect(id))return false;
+    run.containers.remove(id);
+    pickedUp(cargo.item,cargo.quantity);
+    return true;
+  }
+  function openTarget(target:Extract<MapInteraction,{kind:'loot'|'loose'}>){
+    const {raid,player,containers}=run;
+    const contents=target.kind==='loose'?raid.groundContainer(target.id):raid.containers.get(target.id);
+    raid.visited.add(target.id);
+    if(target.kind==='loot')containers.open(target.id);
+    player.interrupt();
+    bag.show(raid.backpack,target,contents);
+    document.exitPointerLock();
+  }
+  let groundPress:{id:string;elapsed:number}|undefined;
   function dropPoint(){
     const ground=run.raid.targets.filter(t=>run.raid.ground.has(t.id)||t.kind==='loot');
     return dropPlacement(run.map,run.player.feet,run.player.yaw,ground);
@@ -417,6 +440,7 @@ async function startGame() {
     closeTacticalMap();
   });
   document.addEventListener('pointerlockchange', () => {
+    groundPress=undefined;
     accumulator = 0;
     if (launching || phase === 'result') return;
     if (input.locked()) {
@@ -525,23 +549,33 @@ async function startGame() {
     const moving = player.move(dt, control, run.frame.weapon.aiming,raid.creative?creativeView.settings:undefined,settings.cameraMotion);
     const target = findInteraction(map, raid.targets, raid.consumed, player.eye, player.direction);
     if (player.busy && run.treatment.remaining) run.treatment.cancel();
-    if (control.interactPressed && target && !player.busy && !bag.open) {
+    if(!target||player.busy||bag.open||tacticalMap.open||groundPress?.id!==target.id)groundPress=undefined;
+    if(control.interactPressed && target?.kind==='loose' && !player.busy && !bag.open&&!tacticalMap.open)
+      groundPress={id:target.id,elapsed:0};
+    if(groundPress && target?.kind==='loose'){
+      if(control.interactHeld)groundPress.elapsed+=dt;
+      const nearby=groundPress.elapsed>=nearbyHoldSeconds&&control.interactHeld
+        ? nearbyLoot(map,raid.targets,raid.consumed,player.eye,target) : [];
+      if(nearby.length>1){
+        groundPress=undefined;
+        run.treatment.cancel();
+        player.interrupt();
+        bag.show(raid.backpack,undefined,undefined,nearby);
+        document.exitPointerLock();
+      }else if(control.interactReleased){
+        groundPress=undefined;
+        run.treatment.cancel();
+        if(isPack(target.item))openTarget(target);
+        else if(!collectGround(target.id))notify(raid.backpack.failure(target.item));
+      }else if(!control.interactHeld)groundPress=undefined;
+    }
+    if (control.interactPressed && target && target.kind!=='loose' && !player.busy && !bag.open) {
       run.treatment.cancel();
       if(target.kind==='door'){
         if(map.doors.toggle(target.id,player.feet,run.frame.enemies))audio.door(map.doors.isOpen(target.id));
         else notify('门口有人，请让开后关门');
       }else if (target.kind === 'switch') use(target);
-      else if(target.kind==='loose'&&!isPack(target.item)){
-        if(raid.collect(target.id)){run.containers.remove(target.id);pickedUp(target.item,target.quantity);}
-        else notify(raid.backpack.failure(target.item));
-      }else {
-        const contents=target.kind==='loose'?raid.groundContainer(target.id):raid.containers.get(target.id);
-        raid.visited.add(target.id);
-        if(target.kind==='loot')run.containers.open(target.id);
-        player.interrupt();
-        bag.show(raid.backpack,target,contents);
-        document.exitPointerLock();
-      }
+      else openTarget(target);
     }
     if(bag.open && bag.activeContainer) {
       const id=bag.activeContainer;
@@ -661,7 +695,10 @@ async function startGame() {
     const reason = exit && raid.blockedReason(exit);
     const action = target?.kind === 'loot' ? run.searched.has(target.id) ? '打开' : '搜索' : target?.kind === 'loose' ? isPack(target.item) ? '查看' : '拾取'
       : target?.kind === 'door' ? map.doors.isOpen(target.id) ? '关门' : '开门' : '呼叫';
-    const prompt = target ? bindingName(settings.bindings.interact[0]) + '　' + action + '　' + target.label
+    const key=bindingName(settings.bindings.interact[0]);
+    const prompt = target?.kind==='loose' ? {item:target.item,key,action,quantity:target.quantity,
+      nearby:nearbyLoot(map,raid.targets,raid.consumed,player.eye,target).length>1}
+      : target ? key + '　' + action + '　' + target.label
       : exit && reason ? exit.label + ' · ' + reason : '';
     const region = map.regions?.filter((entry) => isLabLevel(entry.center) === underground && Math.abs(entry.center[1] - player.feet[1]) < 4)
       .sort((a, b) => Math.hypot(a.center[0] - player.feet[0], a.center[2] - player.feet[2]) -

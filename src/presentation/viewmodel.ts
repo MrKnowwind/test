@@ -116,7 +116,9 @@ export function createViewmodel() {
       for (let i = 0; i < climbHands.length; i++) {
         const hand = climbHands[i], side = i === 0 ? -1 : 1;
         const anchor = i === 0 ? climb.left : climb.right;
-        const grip = ease(t, .01 + i*.045, .23 + i*.035) * (1-ease(t,.63+i*.04,.96));
+        const stagger=climb.vault?.12:.045;
+        const reachEnd=climb.vault?.20:.23;
+        const grip = ease(t,.01+i*stagger,reachEnd+i*stagger) * (1-ease(t,.63+i*.04,.96));
         gripPoint.set(...anchor);
         group.worldToLocal(gripPoint);
         hand.root.position.set(side*.16, -.17, -.36).lerp(gripPoint, grip);

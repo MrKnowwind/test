@@ -173,7 +173,7 @@ try {
     feet:(await state()).feet, yaw:(await state()).yaw, pitch:(await state()).pitch, eye:(await state()).eye, locked:(await state()).locked,
   }));
   await snap('ground-pack');
-  await press('KeyE'); await openBag();
+  await press('KeyF'); await openBag();
   await page.locator('button.pack-source').click();
   assert.ok(await page.getByRole('button', { name: '装备此包' }).isVisible());
   await closeBag();
@@ -182,7 +182,7 @@ try {
   const [x, y, z] = target.position;
   await pose([x, y-1.12, z + 1.5], 0, -.34);
   assert.match(await page.locator('#prompt').textContent(), /值班室文件盒/);
-  await press('KeyE'); await openBag();
+  await press('KeyF'); await openBag();
   await tick(260, true);
   const cards = page.locator('#container-content .source-item.revealed');
   assert.ok(await cards.count() > 1);

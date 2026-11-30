@@ -86,7 +86,7 @@ try{
   const [x,y,z]=target.position;
   await pose([x,.7,z+1.34],0,Math.atan2(y-.7-1.65,1.34));
   assert.match(await page.locator('#prompt').textContent(),/搜索.*客房 A/);
-  await press('e');
+  await press('f');
   await page.locator('#backpack-panel:visible').waitFor();
   await tick(900);
   assert.ok((await state()).searched.includes(id));
@@ -108,7 +108,7 @@ try{
   await tick();
   assert.match(await page.locator('#prompt').textContent(),/打开.*客房 A/);
   await capture('opened-case');
-  await press('e');
+  await press('f');
   await page.locator('#backpack-panel:visible').waitFor();
   assert.equal(await page.locator('#search-status').textContent(),'容器为空');
   await tick(180);

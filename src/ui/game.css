@@ -184,6 +184,17 @@ button:disabled { opacity: .5; cursor: default; }
 #bearing {color:#eff7f2; font-size:14px;}
 #heading {color:#a9c6c3; font-variant-numeric:tabular-nums;}
 #prompt {padding:6px 10px;}
+#prompt.loot-prompt {
+  display:grid; grid-template-columns:auto 36px minmax(0,max-content);
+  align-items:center; gap:8px; text-align:left; background:#152830f2;
+}
+.loot-prompt kbd {padding:3px 6px;border:1px solid #9cc1b18a;border-radius:3px;color:#eefaf4;background:#213941;}
+.loot-prompt-icon {
+  display:grid; place-items:center; width:36px; height:36px; box-sizing:border-box;
+  border:1px solid #a5bfbd60; border-bottom:2px solid var(--item-color); background:#24383f;
+}
+.loot-prompt-icon .item-icon {width:30px;height:30px;object-fit:contain;margin:0;}
+.loot-prompt small {display:block; margin-top:2px; color:#c0d5ce; font-size:10px;}
 .route span:first-child::before {content:'◆';font-size:9px;color:#77ddcd;margin-right:6px}.route[data-blocked] span:first-child::before {color:#eaa17a}
 .bag-window {width:min(960px,96vw);padding:18px 22px;max-height:95vh;overflow:auto;border-radius:2px 22px 2px 2px}
 .bag-window header {border-color:#98b5ba;justify-content:flex-start;gap:8px}.bag-window header::before {flex:none}.bag-window header button {margin-left:auto}

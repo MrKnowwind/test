@@ -162,16 +162,19 @@ export function createWorldQueries(solids: readonly Solid[]): WorldQueries {
     }
     return at;
   }
-  function climbLedge(from: Vec3, forward: Vec3, radius: number, height: number): Ledge | null {
-      let nearest = 1.15;
+  function climbLedge(from: Vec3, forward: Vec3, radius: number, height: number, grounded = false): Ledge | null {
+      let nearest = grounded ? radius+.38 : 1.15;
       let ledge: Solid | undefined;
-      const origin: Vec3 = [from[0], from[1] + .5, from[2]];
       for (const solid of nearby(from[0],from[2],nearest)) {
-        if (solid.floor || solid.slope || solid.max[1] - from[1] < .35 || solid.max[1] - from[1] > 1.85) continue;
+        const rise=solid.max[1]-from[1];
+        if (solid.landFloor || solid.slope || rise < .35 || rise > (grounded ? height*.65 : 1.85)) continue;
+        const origin: Vec3 = [from[0],solid.max[1]-.06,from[2]];
         const hit = rayHit(solid, origin, forward, nearest);
-        if (hit !== null) { nearest = hit; ledge = solid; }
+        if (hit !== null && hit > .01) { nearest = hit; ledge = solid; }
       }
       if (!ledge) return null;
+      const front:Vec3=[from[0],from[1]+.28,from[2]];
+      if(nearby(from[0],from[2],nearest).some(s=>s!==ledge && rayHit(s,front,forward,nearest-.04)!==null))return null;
       const target: Vec3 = [from[0] + forward[0] * (nearest + radius + .2), ledge.max[1],
         from[2] + forward[2] * (nearest + radius + .2)];
       const above: Vec3 = [from[0], target[1] + .04, from[2]];

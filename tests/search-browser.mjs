@@ -16,7 +16,7 @@ try {
       (label) => document.querySelector('#prompt').textContent.includes(label),
       target.label,
     );
-    await page.keyboard.press('e');
+    await page.keyboard.press('f');
     await page.locator('#backpack-panel:visible').waitFor();
   }
   async function closeBag() {

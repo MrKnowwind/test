@@ -100,7 +100,7 @@ async function scenario(name, seed, play) {
     assert.ok(target, id);
     await aim(target.position);
     await wait((label) => document.querySelector('#prompt').textContent.includes(label), target.label, 2500);
-    await key('KeyE');
+    await key('KeyF');
     await wait((id) => window.raidQA.state().consumed.includes(id), id, 2500);
   }
 

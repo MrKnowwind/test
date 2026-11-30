@@ -3,7 +3,7 @@ export const actions = {
   left: ['向左', 'KeyA'], right: ['向右', 'KeyD'],
   sprint: ['冲刺', 'ShiftLeft', 'ShiftRight'], quiet: ['静走', 'AltLeft'],
   stance: ['下蹲 / 滑铲', 'ControlLeft', 'KeyC', 'ControlRight'],
-  jump: ['跳跃 / 攀爬', 'Space'], interact: ['交互', 'KeyE'],
+  jump: ['跳跃 / 攀爬', 'Space'], interact: ['交互 / 拾取', 'KeyF'],
   attack: ['攻击', 'Mouse0'], aim: ['瞄准', 'Mouse2'], reload: ['换弹', 'KeyR'],
   primaryA: ['主武器 I', 'Digit1'], primaryB: ['主武器 II', 'Digit2'],
   pistol: ['手枪', 'Digit3'], knife: ['近战', 'Digit4'],
@@ -47,7 +47,10 @@ export function readSettings(storage: Pick<Storage, 'getItem'>) {
     const bindings = {} as Bindings;
     const codes = new Set<string>();
     for (const action of inputActions) {
-      const stored = saved.bindings?.[action] ?? settings.bindings[action];
+      const old = saved.bindings?.[action];
+      const oldInteract = saved.bindingVersion!==2 && action==='interact' && Array.isArray(old) && old.length===1 && old[0]==='KeyE';
+      const fInUse = oldInteract && inputActions.some(other=>other!=='interact'&&saved.bindings?.[other]?.includes('KeyF'));
+      const stored = oldInteract&&!fInUse ? settings.bindings.interact : old ?? settings.bindings[action];
       if (!Array.isArray(stored) || !stored.length || stored.length > 3 ||
         stored.some(code => typeof code !== 'string' || reservedBinding(code) || codes.has(code))) return settings;
       bindings[action] = stored;
@@ -58,5 +61,5 @@ export function readSettings(storage: Pick<Storage, 'getItem'>) {
   return settings;
 }
 export function saveSettings(storage: Pick<Storage, 'setItem'>, settings: Settings) {
-  try { storage.setItem(key, JSON.stringify(settings)); } catch { /* session settings remain active */ }
+  try { storage.setItem(key, JSON.stringify({...settings,bindingVersion:2})); } catch { /* session settings remain active */ }
 }

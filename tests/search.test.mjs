@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRaid } from '../src/raid/raid.ts';
 import { findInteraction } from '../src/player/controller.ts';
+import { nearbyLoot } from '../src/player/nearbyLoot.ts';
+
+test('nearby loot includes reachable items in the aimed pile and excludes walls, floors, and taken items',()=>{
+  const item=(id,position)=>({id,position,kind:'loose',item:'medkit',quantity:1,label:id});
+  const anchor=item('aim',[0,0,1]), neighbor=item('near',[-.5,0,1]);
+  const group=[anchor,neighbor,item('wall',[1,0,1]),item('upstairs',[0,1,1]),item('far',[0,0,-2]),item('taken',[0,0,1])];
+  const world={blockedDistance:(_,direction)=>direction[0]>.3?.5:null};
+  assert.deepEqual(nearbyLoot(world,group,new Set(['taken']),[0,1.65,0],anchor),[anchor,neighbor]);
+});
 const map={spawnPoints:[{id:'a',position:[0,0,0],yaw:0}],exits:[],interactions:[{id:'duty-card',label:'duty-card',kind:'loot',item:'service-card',quantity:3,position:[1,1,0]}]};
 test('container search reveals one item at a time, resumes, and a rejected transfer preserves the item',()=>{
  const raid=createRaid('a',42,map), same=createRaid('b',42,map);

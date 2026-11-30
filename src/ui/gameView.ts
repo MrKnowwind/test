@@ -4,6 +4,9 @@ import type { TreatmentPose } from '../combat/treatment.ts';
 import { itemSpecs } from '../raid/catalog.ts';
 import type { Settlement } from '../raid/warehouse.ts';
 import { itemIcon } from './itemArt.ts';
+import { itemNameLabel } from './itemLabels.ts';
+
+type LootPrompt={item:ItemId;key:string;action:string;nearby:boolean;quantity:number};
 
 export const itemName = (item: ItemId) => itemSpecs[item].name;
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -19,6 +22,7 @@ export function createGameView() {
   const crosshair = byId('crosshair'), hurt = byId('hurt');
   const objectives = byId('raid-objectives'), objectiveList = byId('objective-list');
   let objectiveKey = '';
+  let promptKey = '';
 
   function label(element: HTMLElement, value: string) {
     if (element.textContent !== value) element.textContent = value;
@@ -89,10 +93,29 @@ export function createGameView() {
         ammoPopup.toggleAttribute('data-inspect',inspectAmmo);
       }
     },
-    feedback(message: string, interaction: string, timerText: string, hit: boolean, damage: number, aiming: boolean) {
+    feedback(message: string, interaction: string | LootPrompt, timerText: string, hit: boolean, damage: number, aiming: boolean) {
       label(notice, message);
       notice.hidden = !message;
-      label(prompt, interaction);
+      const key=typeof interaction==='string'?interaction:JSON.stringify(interaction);
+      if(key!==promptKey){
+        promptKey=key;
+        prompt.classList.toggle('loot-prompt',typeof interaction!=='string');
+        if(typeof interaction==='string')label(prompt,interaction);
+        else {
+          const hotkey=document.createElement('kbd'), icon=document.createElement('span');
+          const text=document.createElement('span'), hint=document.createElement('small');
+          hotkey.textContent=interaction.key;
+          icon.className='loot-prompt-icon';
+          icon.style.setProperty('--item-color',itemSpecs[interaction.item].color);
+          icon.append(itemIcon(interaction.item));
+          text.append(interaction.action+'　',itemNameLabel(interaction.item));
+          if(interaction.quantity>1)text.append(' ×'+interaction.quantity);
+          hint.textContent='长按 '+interaction.key+' 查看附近物品';
+          hint.hidden=!interaction.nearby;
+          text.append(hint);
+          prompt.replaceChildren(hotkey,icon,text);
+        }
+      }
       prompt.hidden = !interaction;
       clock.hidden = !timerText;
       label(clock, timerText);

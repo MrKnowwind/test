@@ -158,7 +158,7 @@ try {
     });
     await capture('cold-chain-medical');
     assert.match(await page.locator('#prompt').textContent(), /低温药品柜/);
-    await page.keyboard.press('e');
+    await page.keyboard.press('f');
     await tick(25, 100);
     await page.locator('.source-item.revealed').first().waitFor({ timeout: 10000 });
     assert.ok((await page.evaluate(() => raidQA.state().searched)).includes('cold-chain-medical'));

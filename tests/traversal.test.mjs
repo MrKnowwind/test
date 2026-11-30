@@ -39,6 +39,28 @@ test('a second jump at a reachable edge climbs onto its real top and walking off
   assert.equal(p.feet[1], 0);
 });
 
+test('one grounded Space vaults a waist-high obstacle only when it is close',()=>{
+  const low=createWorldQueries([{min:[-1,0,-2],max:[1,1.08,0]}]);
+  const near=player(low),far=player(low,[0,0,1.2]);
+  near.move(1/60,{...input,jumpPressed:true},false);
+  assert.equal(near.climbPose?.vault,true);
+  for(let i=0;i<44;i++)near.move(1/60,input,false);
+  assert.ok(Math.abs(near.feet[1]-1.08)<.001);
+  assert.ok(near.feet[2]<-.4);
+  far.move(1/60,{...input,jumpPressed:true},false);
+  assert.equal(far.climbing,false);
+  assert.ok(far.feet[1]>0);
+});
+
+test('an airborne player can grip a thin supported deck edge',()=>{
+  const deck=createWorldQueries([{min:[-1,1.48,-2],max:[1,1.6,0],floor:true,walkSurface:true}]);
+  const actor=player(deck,[0,.8,.65]);
+  actor.move(1/60,{...input,jumpPressed:true},false);
+  assert.equal(actor.climbPose?.vault,false);
+  for(let i=0;i<60;i++)actor.move(1/60,input,false);
+  assert.equal(actor.feet[1],1.6);
+});
+
 test('head clearance, tall walls and airborne collision prevent climbing through geometry', () => {
   const roof = { min: [-2, 2.4, -3], max: [2, 2.8, 1] };
   assert.equal(world([roof]).climbTarget([0, .8, .65], [0, 0, -1], .36, 1.8), null);
