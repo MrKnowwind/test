@@ -30,7 +30,7 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   const wallZ=(z:number,x1:number,x2:number,base:number,h:number,mat=white)=>{if(x2-x1>.01)solid((x1+x2)/2,base+h/2,z,x2-x1,h,.18,mat);};
   function openingX(x:number,z1:number,z2:number,base:number,h:number,doors:readonly number[],width=1.8,mat=white){let cursor=z1;for(const door of doors){wallX(x,cursor,door-width/2,base,h,mat);solid(x,base+2.35+(h-2.35)/2,door,.18,h-2.35,width,mat);for(const dz of [-width/2,width/2])b(x,base+1.15,door+dz,.24,2.3,.11,teal);cursor=door+width/2;}wallX(x,cursor,z2,base,h,mat);}
   function openingZ(z:number,x1:number,x2:number,base:number,h:number,door:number,width=2.6,mat=white){wallZ(z,x1,door-width/2,base,h,mat);wallZ(z,door+width/2,x2,base,h,mat);solid(door,base+2.35+(h-2.35)/2,z,width,h-2.35,.18,mat);for(const dx of [-width/2,width/2])b(door+dx,base+1.15,z,.12,2.3,.24,teal);}
-  function rail(x1:number,z1:number,x2:number,z2:number,y:number) {
+  function rail(x1:number,z1:number,x2:number,z2:number,y:number,vaultAcross?:true) {
     const len=Math.hypot(x2-x1,z2-z1);
     if(len<.01)return;
     const a=new THREE.Vector3(x1,y+1.04,z1), c=new THREE.Vector3(x2,y+1.04,z2);
@@ -46,7 +46,7 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
       b(x,y+.52,z,.075,1.04,.075,m.zinc);
     }
     const x=(x1+x2)/2,z=(z1+z2)/2,hx=Math.max(.09,Math.abs(x2-x1))/2,hz=Math.max(.09,Math.abs(z2-z1))/2;
-    solids.push({min:[x-hx,y,z-hz],max:[x+hx,y+1.06,z+hz]});
+    solids.push({min:[x-hx,y,z-hz],max:[x+hx,y+1.06,z+hz],vaultAcross});
   }
   function bench(x:number,y:number,z:number,w=2.0,d=.65,back=true){solid(x,y+.38,z,w,.40,d,navy,.035);b(x,y+.62,z,w+.04,.15,d+.02,carpet,.045);if(back)solid(x,y+.86,z-d*.43,w,.58,.16,teal,.025);}
   function table(x:number,y:number,z:number,w:number,d:number){solid(x,y+.84,z,w,.14,d,wood,.045);for(const dx of [-w*.37,w*.37])for(const dz of [-d*.34,d*.34])solid(x+dx,y+.39,z+dz,.13,.78,.13,navy,.015);}
@@ -209,10 +209,11 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   for(const p of patches)slab(p.x1,p.x2,p.z1,p.z2,upper,m.concrete);
   const g=(upper-base)/(stairHigh-stairLow);incline(stairX1,stairX2,stairHigh,stairLow,2,stairLow,base,g,navy);
   for(let z=stairHigh+.22;z<stairLow;z+=.52)b(-202,base+(z-stairLow)*g+.025,z,3.65,.025,.10,safety);for(const x of [stairX1+.07,stairX2-.07]){strut(group,teal,new THREE.Vector3(x,upper+.87,stairHigh),new THREE.Vector3(x,base+.87,stairLow),.075);}
-  for(const x of [stairX1,stairX2])rail(x,stairHigh+.1,x,stairLow,upper);rail(stairX1,stairLow,stairX2,stairLow,upper);
+  for(const x of [stairX1,stairX2])rail(x,stairHigh+.1,x,stairLow,upper,true);rail(stairX1,stairLow,stairX2,stairLow,upper);
   const bowGrade=(upper-base)/(bowStair.z1-bowStair.z2);incline(bowStair.x1,bowStair.x2,bowStair.z1,bowStair.z2,2,bowStair.z2,base,bowGrade,navy);
   for(let z=bowStair.z1+.22;z<bowStair.z2;z+=.52)b((bowStair.x1+bowStair.x2)/2,base+(z-bowStair.z2)*bowGrade+.025,z,3.6,.025,.10,safety);
-  for(const x of [bowStair.x1,bowStair.x2])rail(x,bowStair.z1+.1,x,bowStair.z2,upper);rail(bowStair.x1,bowStair.z2,bowStair.x2,bowStair.z2,upper);
+  rail(bowStair.x1,bowStair.z1+.1,bowStair.x1,bowStair.z2,upper,true);
+  rail(bowStair.x2,bowStair.z1+.1,bowStair.x2,bowStair.z2,upper);rail(bowStair.x1,bowStair.z2,bowStair.x2,bowStair.z2,upper);
   for(const x of [x1,x2])rail(x+.03*(x===x1?1:-1),z1,x+.03*(x===x1?1:-1),z2,upper);for(const z of [z1,z2])rail(x1,z,x2,z,upper);
   for(let z=-65;z<4;z+=5){b(-188.75,upper+.009,z,.075,.018,3.8,teal);if(z%2===0)lamp(-188.6,upper-.26,z);}
   // Upper lookout, shaded service room, deck seats and a closed bridge silhouette.
@@ -273,7 +274,7 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   }
   lamp(-133.65,3.11,49.7);
   const sx=-152,ex=-148,lo=39,hi=51,grad=dy/(hi-lo);incline(sx,ex,lo,hi,2,lo,0,grad,navy);for(let z=lo+.25;z<hi;z+=.55)b(-150,(z-lo)*grad+.025,z,3.65,.025,.095,safety);
-  slab(dx1,dx2,hi,dz2,dy,m.concrete);slab(dx1,sx,dz1,hi,dy,m.concrete);slab(ex,dx2,dz1,hi,dy,m.concrete);slab(sx,ex,dz1,lo,dy,m.concrete);rail(sx,lo,sx,hi-.05,dy);rail(ex,lo,ex,hi-.05,dy);rail(sx,lo,ex,lo,dy);
+  slab(dx1,dx2,hi,dz2,dy,m.concrete);slab(dx1,sx,dz1,hi,dy,m.concrete);slab(ex,dx2,dz1,hi,dy,m.concrete);slab(sx,ex,dz1,lo,dy,m.concrete);rail(sx,lo,sx,hi-.05,dy,true);rail(ex,lo,ex,hi-.05,dy,true);rail(sx,lo,ex,lo,dy);
   const shoreWindow = new THREE.MeshStandardMaterial({ color: 0x9dd4e5, transparent: true, opacity: .23, depthWrite: false, roughness: .24 });
   wallX(dx1,dz1,dz2,dy,.89,teal);
   solid(dx1,dy+1.70,(dz1+dz2)/2,.09,1.62,dz2-dz1,shoreWindow);

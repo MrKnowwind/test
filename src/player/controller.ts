@@ -155,8 +155,9 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
           const t = Math.min(1, climb.elapsed / climb.duration);
           const lift = MathUtils.smoothstep(t, .32, .77), reach = MathUtils.smoothstep(t, .68, 1);
           const to = climb.ledge.landing, start = climb.from;
+          const crossingHeight = climb.ledge.crossingHeight ?? to[1] + .04;
           feet = world.moveBody(feet, MathUtils.lerp(start[0], to[0], reach)-feet[0],
-            MathUtils.lerp(start[1], to[1]+.04, lift)-feet[1], MathUtils.lerp(start[2], to[2], reach)-feet[2], radius,height);
+            MathUtils.lerp(start[1], crossingHeight, lift)-feet[1], MathUtils.lerp(start[2], to[2], reach)-feet[2], radius,height);
           verticalSpeed = 0;
           if (t === 1) climb = undefined;
         } else {

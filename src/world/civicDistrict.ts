@@ -86,7 +86,7 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
   function bed(x:number,y:number,z:number,mat=sage){solid(x,y+.26,z,1.4,.52,2.1,slate,.03);b(x,y+.60,z,1.35,.16,2.03,cream,.05);b(x,y+.72,z+.33,1.32,.08,1.26,mat,.03);b(x,y+.77,z-.62,1.24,.16,.52,cream,.04);}
   function lamp(x:number,y:number,z:number){b(x,y,z,1.3,.08,.22,light,.02);const l=new THREE.PointLight(0xe5f6dd,22,8,1.7);l.position.set(x,y-.15,z);group.add(l);}
   function ramp(x1:number,x2:number,z1:number,z2:number,axis:0|2,start:number,y:number,grade:number){const slope:Slope={axis,start,height:y,gradient:grade};const g=new THREE.BoxGeometry(x2-x1,.18,z2-z1);g.translate((x1+x2)/2,-.09,(z1+z2)/2);const p=g.getAttribute('position');for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+y+((axis===0?p.getX(i):p.getZ(i))-start)*grade);g.computeVertexNormals();mesh(group,g,slate);solids.push({min:[x1,-.18,z1],max:[x2,0,z2],floor:true,walkSurface:true,slope,surface:'concrete'});}
-  function rail(x1:number,z1:number,x2:number,z2:number,y:number){const a=new THREE.Vector3(x1,y+1,z1),c=new THREE.Vector3(x2,y+1,z2);strut(group,m.zinc,a,c,.07);const n=Math.max(1,Math.ceil(a.distanceTo(c)/2));for(let i=0;i<=n;i++){const p=a.clone().lerp(c,i/n);b(p.x,y+.5,p.z,.07,1,.07,m.zinc);}solids.push({min:[Math.min(x1,x2)-.04,y,Math.min(z1,z2)-.04],max:[Math.max(x1,x2)+.04,y+1,Math.max(z1,z2)+.04]});}
+  function rail(x1:number,z1:number,x2:number,z2:number,y:number,vaultAcross?:true){const a=new THREE.Vector3(x1,y+1,z1),c=new THREE.Vector3(x2,y+1,z2);strut(group,m.zinc,a,c,.07);const n=Math.max(1,Math.ceil(a.distanceTo(c)/2));for(let i=0;i<=n;i++){const p=a.clone().lerp(c,i/n);b(p.x,y+.5,p.z,.07,1,.07,m.zinc);}solids.push({min:[Math.min(x1,x2)-.04,y,Math.min(z1,z2)-.04],max:[Math.max(x1,x2)+.04,y+1,Math.max(z1,z2)+.04],vaultAcross});}
 
   // N1: inspection hall on the actual eight metre terrace, broad public entrances,
   // low glass clerestory and separated office furnishings.
@@ -133,7 +133,7 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
   const sx1=-150,sx2=-145,low=-198,high=-211,grade=(top-y)/(high-low);
   ramp(sx1,sx2,high,low,2,low,y,grade);for(let z=high+.26;z<low;z+=.55)b(-147.5,y+(z-low)*grade+.022,z,4.65,.026,.10,m.safety);
   slab(ox1,sx1,oz1,oz2,top,m.concrete);slab(sx2,ox2,oz1,oz2,top,m.concrete);slab(sx1,sx2,oz1,high,top,m.concrete);slab(sx1,sx2,low,oz2,top,m.concrete);
-  rail(sx1,high,sx1,low,top);rail(sx2,high,sx2,low,top);rail(sx1,low,sx2,low,top);
+  rail(sx1,high,sx1,low,top,true);rail(sx2,high,sx2,low,top,true);rail(sx1,low,sx2,low,top);
   const vista = new THREE.MeshStandardMaterial({ color: 0x94bad7, transparent: true, opacity: .23, depthWrite: false, roughness: .21 });
   wallX(ox1,oz1,oz2,top,.78,slate);
   solid(ox1,top+1.61,(oz1+oz2)/2,.098,1.66,oz2-oz1,vista);

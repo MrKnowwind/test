@@ -42,12 +42,18 @@ export function buildWorksites(root: THREE.Group, m: Materials, solids: Solid[],
     box(root, material, x2 - x1, .24, z2 - z1, (x1 + x2) / 2, top - .12, (z1 + z2) / 2);
     solids.push({ min: [x1, top - .24, z1], max: [x2, top, z2], floor: true, walkSurface: true, surface: 'metal' });
   }
-  function handrail(x1: number, z1: number, x2: number, z2: number, base: number) {
+  function handrail(x1: number, z1: number, x2: number, z2: number, base: number, vaultAcross?: true) {
     const length = Math.hypot(x2 - x1, z2 - z1);
     if (length <= .05) return;
     const lines = Math.ceil(length / 2.2);
-    solid([(x1 + x2) / 2, base + .53, (z1 + z2) / 2],
-      [Math.abs(x2 - x1) + .07, 1.06, Math.abs(z2 - z1) + .07], glass, .009);
+    box(root, glass, Math.abs(x2 - x1) + .07, 1.06, Math.abs(z2 - z1) + .07,
+      (x1 + x2) / 2, base + .53, (z1 + z2) / 2, .009).castShadow = true;
+    const clearance = vaultAcross ? .065 : .035;
+    solids.push({
+      min: [Math.min(x1, x2) - clearance, base, Math.min(z1, z2) - clearance],
+      max: [Math.max(x1, x2) + clearance, base + (vaultAcross ? 1.125 : 1.06), Math.max(z1, z2) + clearance],
+      vaultAcross,
+    });
     box(root, m.zinc, Math.abs(x2 - x1) + .13, .09, Math.abs(z2 - z1) + .13, (x1 + x2) / 2, base + 1.08, (z1 + z2) / 2);
     for (let i = 0; i <= lines; i++) {
       const x=x1+(x2-x1)*i/lines, z=z1+(z2-z1)*i/lines;
@@ -197,7 +203,7 @@ export function buildWorksites(root: THREE.Group, m: Materials, solids: Solid[],
     deck(17.10, east - .13, north + .13, officeStair.topZ, upper, m.timber);
     deck(17.10, east - .13, officeStair.footZ, south - .13, upper, m.timber);
     stair(officeStair);
-    handrail(17.15, officeStair.topZ, 17.15, officeStair.footZ, upper);
+    handrail(17.15, officeStair.topZ, 17.15, officeStair.footZ, upper, true);
     handrail(17.15, officeStair.footZ + .02, east - .13, officeStair.footZ + .02, upper);
     table(8.35, -22.5, 2.78, 1.21, upper, blue);
     screen(8.35, upper + 1.45, -22.94, 1.43);
@@ -351,7 +357,7 @@ export function buildWorksites(root: THREE.Group, m: Materials, solids: Solid[],
     deck(199.55, join - .13, north + .13, controlStair.topZ, upper, slate);
     deck(199.55, join - .13, controlStair.footZ, south - .13, upper, slate);
     stair(controlStair, slate);
-    handrail(199.59, controlStair.topZ, 199.59, controlStair.footZ, upper);
+    handrail(199.59, controlStair.topZ, 199.59, controlStair.footZ, upper, true);
     handrail(199.59, controlStair.footZ + .05, join - .13, controlStair.footZ + .05, upper);
     table(187.3, -27.2, 1.68, 2.47, upper, teal);
     for (const z of [-28.05, -26.35]) box(root, blue, .19, .55, 1.19, 186.75, upper + 1.32, z, .04);

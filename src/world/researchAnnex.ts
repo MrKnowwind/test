@@ -190,7 +190,12 @@ export function buildResearchAnnex(root: THREE.Group, m: Materials, solids: Soli
     for (const t of [0, .25, .5, .75, 1])
       solid([px, y + upper * t + .45, footZ + run * t], [.08, .90, .08], m.steel);
   }
-  wallX(wellEdge, topZ, footZ, upper, 1.02, pane);
+  box(root, pane, .22, 1.02, -run, wellEdge, archiveUpperY + .51, (footZ + topZ) / 2);
+  solids.push({
+    min: [wellEdge - .1325, archiveUpperY, topZ],
+    max: [wellEdge + .1325, archiveUpperY + 1.0675, footZ],
+    vaultAcross: true,
+  });
   wallZ(footZ, wellEdge, archiveStackEast, upper, 1.02, pane);
   box(root, bronze, .265, .075, -run, wellEdge, archiveUpperY + 1.03, (footZ + topZ) / 2);
   wallZ(-148.35, ax1, 193.18, upper, 2.98, m.ceramic);

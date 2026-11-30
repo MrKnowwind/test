@@ -4,9 +4,9 @@ import { createFirstMap } from '../src/world/firstMap.ts';
 import { districtPoint as at } from '../src/world/layout.ts';
 import { lab, rampHeight } from '../src/world/worldQueries.ts';
 import { supplySites } from '../src/world/supplySites.ts';
-import { Box3, Group, Raycaster, Vector3 } from 'three';
+import { Box3, Group, PerspectiveCamera, Raycaster, Vector3 } from 'three';
 import { addSearchContainers } from '../src/app/containers.ts';
-import { findInteraction } from '../src/player/controller.ts';
+import { createPlayer, findInteraction } from '../src/player/controller.ts';
 import { createRaid } from '../src/raid/raid.ts';
 import { itemSpecs, packs } from '../src/raid/catalog.ts';
 import { districtRoutes } from './fixtures/district-routes.mjs';
@@ -20,6 +20,7 @@ import { plantedIslands } from '../src/world/arcology.ts';
 import { roads } from '../src/world/roads.ts';
 import { freightHalls } from '../src/world/upperRoutes.ts';
 import { controlStair, drainCrossings, officeStair, restrictedWater, sortingStair, worksiteInteractions, worksitePlace } from '../src/world/worksitePlan.ts';
+import { dispatchUpperY, shipDeck, shipLevels } from '../src/world/harborPlan.ts';
 
 const map = createFirstMap(42);
 const radius=.36, height=1.8;
@@ -635,6 +636,53 @@ test('the archive second floor has two searchable rooms and an internal round tr
   assert.notEqual(archiveFloor([207,archiveUpperY,-150.2]),'2F');
   const ceiling=map.blockedDistance([190.35,archivePad.height+1.65,-151.52],[0,1,0],3);
   assert.ok(ceiling>1&&ceiling<1.6,'the upper loot is separated from the lower room by the deck');
+});
+
+test('the archive staircase glass rail can be grabbed and crossed onto the second floor', () => {
+  const x = 198.5, z = -146.5, yaw = 127 * Math.PI / 180;
+  const floor = map.groundHeight([x, archiveUpperY - .1, z], radius);
+  assert.ok(floor !== null && floor < archiveUpperY);
+  const actor = createPlayer(new PerspectiveCamera(), map, { id: 'archive-rail', position: [x, floor, z], yaw });
+  const step = (jumpPressed = false) => actor.move(1 / 60,
+    { strafe: 0, forward: 0, running: false, lookX: 0, lookY: 0, jumpPressed }, false);
+  step(true);
+  for (let i = 0; i < 12; i++) step();
+  assert.ok(actor.feet[1] > floor + .8);
+  step(true);
+  assert.ok(actor.climbing, 'the second Space should grab the glass rail');
+  for (let i = 0; i < 95; i++) step();
+  assert.ok(actor.grounded && !actor.climbing);
+  assert.ok(actor.feet[0] < 197.4);
+  assert.equal(actor.feet[1], archiveUpperY);
+  assert.equal(archiveFloor(actor.feet), '2F');
+});
+
+test('stairwell side rails can cross onto their real landings while water and open edges stay guarded', () => {
+  const stairs = [
+    ['research main building', 28.47, -166.45, -1, researchUpperY],
+    ['seafarers inn', 102.97, 120.05, -1, innUpperY],
+    ['logistics office', 17.73, -18.05, -1, officeStair.rise],
+    ['industrial control center', 200.17, -28.35, -1, controlStair.rise],
+    ['weather station west', -149.42, -207.6, -1, observatoryUpperY],
+    ['weather station east', -145.58, -207.6, 1, observatoryUpperY],
+    ['midship west', -203.42, -9.35, -1, shipLevels.upper],
+    ['midship east', -200.58, -9.35, 1, shipLevels.upper],
+    ['bow west', -189.77, -83.35, -1, shipLevels.upper],
+    ['dispatch office west', -151.42, 48.15, -1, dispatchUpperY],
+    ['dispatch office east', -148.58, 48.15, 1, dispatchUpperY],
+  ];
+  for (const [name, x, z, direction, deck] of stairs) {
+    const floor = map.groundHeight([x, deck - .14, z], radius);
+    assert.ok(floor !== null && floor < deck, name);
+    const ledge = map.climbLedge([x, floor + .93, z], [direction, 0, 0], radius, height);
+    assert.equal(ledge?.landing[1], deck, name);
+  }
+  for (const [name, from, direction] of [
+    ['bow narrow side', [-187.03, 4.14, -83.35], [1, 0, 0]],
+    ['outer deck above water', [shipDeck.minX + .58, shipLevels.upper, -55], [-1, 0, 0]],
+    ['drain channel', [156.42, 0, -37], [1, 0, 0]],
+    ['filter basin', [120.54, 0, -5], [1, 0, 0]],
+  ]) assert.equal(map.climbLedge(from, direction, radius, height, name !== 'bow narrow side'), null, name);
 });
 
 test('north civic interiors connect to the registration office and the glazed observation floor',()=>{

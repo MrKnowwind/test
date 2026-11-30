@@ -41,7 +41,7 @@ export type MapInteraction = { id: string; label: string; position: Vec3 } & (
   | { kind: 'switch'; flag: FlagId }
 );
 
-export type Ledge = { landing: Vec3; left: Vec3; right: Vec3 };
+export type Ledge = { landing: Vec3; left: Vec3; right: Vec3; crossingHeight?: number };
 export type ClimbPose = Pick<Ledge, 'left' | 'right'> & { progress: number; vault?: boolean };
 
 export interface WorldQueries {

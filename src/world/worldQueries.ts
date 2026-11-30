@@ -21,6 +21,7 @@ export interface Solid {
   floor?: true;
   walkSurface?: true;
   landFloor?: true;
+  vaultAcross?: true;
   surface?: 'metal' | 'concrete';
   slope?: Slope;
 }
@@ -175,10 +176,29 @@ export function createWorldQueries(solids: readonly Solid[]): WorldQueries {
       if (!ledge) return null;
       const front:Vec3=[from[0],from[1]+.28,from[2]];
       if(nearby(from[0],from[2],nearest).some(s=>s!==ledge && rayHit(s,front,forward,nearest-.04)!==null))return null;
-      const target: Vec3 = [from[0] + forward[0] * (nearest + radius + .2), ledge.max[1],
-        from[2] + forward[2] * (nearest + radius + .2)];
-      const above: Vec3 = [from[0], target[1] + .04, from[2]];
-      if (blocked(target, radius, height) || groundHeight(target, radius) !== target[1]) return null;
+      const crossingHeight = ledge.max[1] + .04;
+      const atDistance = (distance: number, y: number): Vec3 =>
+        [from[0] + forward[0] * distance, y, from[2] + forward[2] * distance];
+      const reach = nearest + radius + .2;
+      let target: Vec3 | undefined;
+      if (ledge.vaultAcross) {
+        // Clear the full thickness and the capsule before looking for a deck below the rail.
+        for (let extra = 0; extra <= .8; extra += .1) {
+          const over = atDistance(reach + extra, crossingHeight);
+          const support = groundHeight(over, radius);
+          if (support === null || Math.abs(support - ledge.min[1]) > .015) continue;
+          const landing: Vec3 = [over[0], support, over[2]];
+          if (blocked(landing, radius, height)) continue;
+          if (Math.abs(moveBody(over, 0, support - crossingHeight, 0, radius, height)[1] - support) > .01) continue;
+          target = landing;
+          break;
+        }
+      } else {
+        target = atDistance(reach, ledge.max[1]);
+        if (blocked(target, radius, height) || groundHeight(target, radius) !== target[1]) return null;
+      }
+      if (!target) return null;
+      const above: Vec3 = [from[0], crossingHeight, from[2]];
       const raised = moveBody(from, 0, above[1] - from[1], 0, radius, height);
       if (Math.abs(raised[1] - above[1]) > .01) return null;
       const across = moveBody(raised, target[0] - raised[0], 0, target[2] - raised[2], radius, height);
@@ -191,7 +211,8 @@ export function createWorldQueries(solids: readonly Solid[]): WorldQueries {
         edge.max[1] + .025,
         Math.max(edge.min[2], Math.min(edge.max[2], faceZ + side * forward[0] * .19 + forward[2] * .035)),
       ];
-      return { landing: target, left: grip(-1), right: grip(1) };
+      return { landing: target, left: grip(-1), right: grip(1),
+        crossingHeight: ledge.vaultAcross ? crossingHeight : undefined };
   }
   return {
     groundHeight, moveBody, climbLedge,

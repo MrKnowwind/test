@@ -284,7 +284,8 @@ export function buildInn(root: THREE.Group, m: Materials, solids: Solid[], solid
     strut(root,pine,new THREE.Vector3(x,y+.93,bottomZ),new THREE.Vector3(x,upper+.93,topZ),.087);
     for(const u of [0,.25,.5,.75,1])solid([x,y+u*rise+.44,bottomZ-u*run],[.071,.88,.071],m.zinc);
   }
-  solid([stairEdge,upper+.46,(topZ+bottomZ)/2],[.13,.92,run],pine,.025);
+  box(root,pine,.13,.92,run,stairEdge,upper+.46,(topZ+bottomZ)/2,.025).castShadow = true;
+  solids.push({ min: [stairEdge - .065, upper, topZ], max: [stairEdge + .065, upper + .92, bottomZ], vaultAcross: true });
   solid([(stairEdge+x2)/2,upper+.46,bottomZ+.10],[x2-stairEdge,.92,.13],pine,.025);
   for(const z of [120.65,127.90])wallZ(z,x1,96.5,upper,3.0,cream);
   let sectionStart=z1;

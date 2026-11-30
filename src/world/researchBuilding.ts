@@ -43,7 +43,8 @@ export function buildResearchBuilding(root: THREE.Group, m: Materials, solids: S
   }
   mezzanine(14.15,27.5,-171.85,-152.15);
   mezzanine(27.5,33.85,-171.85,-168);
-  solid([27.5,upper+.52,-160.1],[.12,1.04,15.65],glass);
+  box(root,glass,.12,1.04,15.65,27.5,upper+.52,-160.1,.025).castShadow = true;
+  solids.push({ min: [27.44, upper, -167.925], max: [27.56, upper + 1.04, -152.275], vaultAcross: true });
   for (const x of [28.1,31.5]) solid([x,upper+.51,-168],[1.2,1.02,.09],glass);
   // The visible steel treads have the same endpoints as the continuous walk surface.
   const {x:stairX,footZ:bottom,topZ:top} = researchStair, rise = upper - y;
