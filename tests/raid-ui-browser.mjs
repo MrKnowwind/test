@@ -56,7 +56,10 @@ try {
     await tick();
   };
 
-  await page.goto(new URL('/?qa=1&seed=42', base).href);
+  const url = new URL(base);
+  url.searchParams.set('qa', '1');
+  url.searchParams.set('seed', '42');
+  await page.goto(url.href);
   await page.locator('#primary:enabled').click({ timeout: 90000 });
   await enter();
   await pose([-132, -.8, 27], .72, .015);
@@ -83,9 +86,9 @@ try {
   const [x, y, z] = target.position;
   await pose([x, .7, z + 1.34], 0, Math.atan2(y - .7 - 1.65, 1.34));
   assert.match(await page.locator('#prompt').textContent(), /搜索.*客房 A/);
-  await page.keyboard.down('e');
+  await page.keyboard.down('f');
   await tick();
-  await page.keyboard.up('e');
+  await page.keyboard.up('f');
   await panel.waitFor();
   assert.equal(await page.locator('#bag-title').textContent(), '搜索容器');
   await screenshot('searching');
