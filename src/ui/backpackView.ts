@@ -69,6 +69,11 @@ export function createBackpackView(actions: Action) {
     }
     const r = anchor.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) { clearSelection(); return; }
+    const scrollArea = anchor.closest('.nearby-loot-scroll')?.getBoundingClientRect();
+    if (scrollArea && (r.bottom <= scrollArea.top || r.top >= scrollArea.bottom)) {
+      clearSelection();
+      return;
+    }
     const margin = 8, gap = 8;
     const { offsetWidth: w, offsetHeight: h } = detail;
     const grid = anchor.closest('.section-grid')?.getBoundingClientRect();
@@ -428,6 +433,7 @@ export function createBackpackView(actions: Action) {
   }
   function renderSource() {
     const dest = q('#container-content');
+    const groundScroll = dest.querySelector<HTMLElement>('.nearby-loot-scroll')?.scrollTop ?? 0;
     dest.replaceChildren();
     q('#container-title').textContent = nearby ? '地面物品' : target?.label ?? '物品详情';
     const labels = q('#container-labels');
@@ -444,8 +450,10 @@ export function createBackpackView(actions: Action) {
     q('.bag-container').hidden = !target&&!nearby;
     panel.classList.toggle('has-source', !!target||!!nearby);
     if(nearby){
-      const list=document.createElement('div');
-      list.className='nearby-loot';
+      const scroll = document.createElement('div'), grid = document.createElement('div');
+      scroll.className = 'nearby-loot-scroll';
+      grid.className = 'section-grid nearby-loot';
+      grid.style.setProperty('--columns', '6');
       for(const t of nearby){
         const cargo=actions.groundCargo(t.id);
         if(!cargo)continue;
@@ -454,21 +462,38 @@ export function createBackpackView(actions: Action) {
           nearby=nearby?.filter(item=>item.id!==t.id);
           clearSelection();refresh();
         };
-        const row=button(list,'',()=>{
-          openDetail(row,cargo);
+        const tile=button(grid,'',()=>{
+          openDetail(tile,cargo);
           if(isPack(t.item))button(q('.bag-actions'),'查看背包',()=>actions.inspectNearby(t));
           else button(q('.bag-actions'),'拾取',collect);
           positionDetail();
         });
-        row.className='nearby-loot-item';
-        row.dataset.groundLoot=t.id;
-        const quantity=document.createElement('small');
-        quantity.textContent=cargo.quantity>1?'×'+cargo.quantity:'';
-        row.append(itemIcon(t.item),itemNameLabel(t.item),quantity);
-        row.ondblclick=()=>isPack(t.item)?actions.inspectNearby(t):collect();
+        const spec = itemSpecs[t.item];
+        tile.className = 'source-item revealed nearby-loot-item';
+        tile.dataset.groundLoot = t.id;
+        tile.style.gridColumnEnd = 'span ' + spec.w;
+        tile.style.gridRowEnd = 'span ' + spec.h;
+        tile.style.setProperty('--item-color', spec.color);
+        tile.title = spec.name + (cargo.quantity > 1 ? ' ×' + cargo.quantity : '');
+        tile.setAttribute('aria-label', tile.title);
+        tile.append(itemIcon(t.item));
+        markIssued(tile, cargo);
+        if (cargo.quantity > 1) {
+          const quantity = document.createElement('b');
+          quantity.className = 'stack-count';
+          quantity.textContent = String(cargo.quantity);
+          tile.append(quantity);
+        }
+        tile.ondblclick = () => isPack(t.item) ? actions.inspectNearby(t) : collect();
       }
-      if(!list.children.length)list.textContent='附近没有可拾取的物品';
-      dest.append(list);
+      scroll.append(grid);
+      dest.append(scroll);
+      scroll.scrollTop = groundScroll;
+      if (!grid.children.length) {
+        const empty = document.createElement('p');
+        empty.textContent = '附近没有可拾取的物品';
+        dest.append(empty);
+      }
       return;
     }
     if (target?.kind === 'loose' && isPack(target.item)) {
@@ -615,6 +640,8 @@ export function createBackpackView(actions: Action) {
       target = t;
       source = c;
       nearby=ground;
+      const groundScroll = panel.querySelector<HTMLElement>('.nearby-loot-scroll');
+      if (groundScroll) groundScroll.scrollTop = 0;
       q('#bag-title').textContent=ground?'附近物品':t?.kind==='loot'?'搜索容器':t?'查看物资':'随身装备';
       clearSelection();
       msg('');
