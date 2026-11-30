@@ -163,7 +163,10 @@
   border: 1px solid var(--bag-edge); border-radius: 0 0 6px 0;
   text-shadow: var(--bag-text-shadow);
 }
-#backpack-panel .equipment { display: block; grid-column: auto; }
+#backpack-panel .equipment {
+  display: block; grid-column: auto;
+  background: linear-gradient(155deg,#1a333da8,#0c192494);
+}
 #backpack-panel .carry-column, #backpack-panel .bag-container {
   background: linear-gradient(155deg,#1a333d66,#0c192449);
   backdrop-filter: blur(2px) saturate(.88);

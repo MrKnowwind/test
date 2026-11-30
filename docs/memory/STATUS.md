@@ -17,6 +17,7 @@
 - `npm test` 通过 139 项，`npm run build -- --base=./` 通过。
 - Chromium 生产预览验证通过，涵盖 1440、1024、640 和 430 px 视口、逐件搜索、快移与 HUD 恢复。复现用 `node tests/raid-ui-browser.mjs http://127.0.0.1:4178/`，生产预览由 `npm run preview -- --port 4178` 启动。明亮码头和室内船舱的截图见 `test-results/raid-ui/`，改前对照见 `test-results/raid-ui-before/`。
 - 局内装备回归 `node tests/field-pass-browser.mjs dist test-results/raid-ui-regression loadout` 通过，可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定本机 Chromium。覆盖装备槽排序、登山包、人物竖栏、收起和装回武器、容器来源及物品检视。
+- 基于 `924a4b2` 微调左栏底色，不透明度约 58–66%，高于携行和容器栏的约 29–40%。生产构建和同一 Chromium 流程复验通过，本轮截图输出到 `test-results/raid-ui-equipment-shade/`。
 - 下一步由实机试玩确认人物栏比例和明暗场景下的玻璃强度。
 
 ## 2026-11-30 · 全图碰撞与开局物件复查
