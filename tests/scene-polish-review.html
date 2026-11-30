@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>盐港隔离区 · F 阶段美术审阅</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#13242b;color:#ebf3f0;font:14px system-ui,sans-serif}
+    header,footer{padding:12px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:#182e35}
+    header{border-bottom:1px solid #416063;justify-content:space-between}footer{border-top:1px solid #416063}
+    h1{font-size:18px;margin:0}p{margin:0}small{color:#b1c6c4}
+    main{position:relative;min-height:0}canvas{width:100%;height:100%;display:block;touch-action:none}
+    #status{position:absolute;top:15px;left:20px;margin:0;padding:8px 12px;color:#e7f0ec;background:#14242be8;border-left:3px solid #89d9c6;pointer-events:none}
+    button,select{background:#213b44;color:#edf5f0;border:1px solid #56777b;border-radius:3px;padding:7px 9px;font:inherit}
+    button:not(:disabled),select:not(:disabled){cursor:pointer}
+    button:focus-visible,select:focus-visible{outline:2px solid #b3f0de;outline-offset:2px}
+  </style>
+  <script type="module" src="./scene-polish-review.ts"></script>
+</head>
+<body>
+  <header>
+    <h1>盐港隔离区 · F 阶段美术审阅</h1>
+    <small>拖动旋转 · 滚轮缩放 · 右键拖动平移</small>
+  </header>
+  <main>
+    <canvas id="scene" aria-label="盐港场景"></canvas>
+    <p id="status" role="status">正在生成盐港</p>
+  </main>
+  <footer>
+    <label>场景 <select id="view" disabled></select></label>
+    <label>搜索容器 <select id="case" disabled><option value="">场景视图</option></select></label>
+    <button id="toggle" type="button" disabled>切换机位</button>
+    <label>画质 <select id="quality" disabled><option value="low">低</option><option value="balanced" selected>均衡</option><option value="high">高</option></select></label>
+  </footer>
+</body>
+</html>

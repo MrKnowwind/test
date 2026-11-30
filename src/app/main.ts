@@ -60,7 +60,7 @@ async function startGame() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = .97;
   renderer.autoClear = false;
   renderer.info.autoReset = false;
   const worldScene = new THREE.Scene();
@@ -542,6 +542,7 @@ async function startGame() {
       }else {
         const contents=target.kind==='loose'?raid.groundContainer(target.id):raid.containers.get(target.id);
         raid.visited.add(target.id);
+        if(target.kind==='loot')run.containers.open(target.id);
         player.interrupt();
         bag.show(raid.backpack,target,contents);
         document.exitPointerLock();
@@ -549,10 +550,10 @@ async function startGame() {
     }
     if(bag.open && bag.activeContainer) {
       const id=bag.activeContainer;
-      const paused=!reachable(id);
+      const paused=!reachable(id,true);
       if(!paused) {
         const completed=raid.searchContainer(id,dt);
-        if(completed) {audio.reveal();run.containers.searched(id);}
+        if(completed) audio.reveal();
         const contents=raid.containers.get(id)!;
         if(contents.entries.every(e=>e.revealed)) run.searched.add(id);
       }
@@ -659,11 +660,11 @@ async function startGame() {
     run.viewmodel.present();
     const target = findInteraction(map, raid.targets, raid.consumed, player.eye, player.direction);
     run.containers.updateHighlights(renderer,player.eye,target?.id,raid.consumed);
-    rendering.render(underground);
+    rendering.render(underground,map.blockedDistance(player.eye,[0,1,0],9)!==null);
     const countdown = raid.countdown;
     const exit = raid.exitAt(player.feet);
     const reason = exit && raid.blockedReason(exit);
-    const action = target?.kind === 'loot' ? '搜索' : target?.kind === 'loose' ? isPack(target.item) ? '查看' : '拾取'
+    const action = target?.kind === 'loot' ? run.searched.has(target.id) ? '打开' : '搜索' : target?.kind === 'loose' ? isPack(target.item) ? '查看' : '拾取'
       : target?.kind === 'door' ? map.doors.isOpen(target.id) ? '关门' : '开门' : '呼叫';
     const prompt = target ? bindingName(settings.bindings.interact[0]) + '　' + action + '　' + target.label
       : exit && reason ? exit.label + ' · ' + reason : '';

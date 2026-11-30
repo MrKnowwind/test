@@ -18,19 +18,20 @@ export function createRendering(renderer: THREE.WebGLRenderer, world: THREE.Scen
   room.dispose();
   pmrem.dispose();
   world.environment = weapons.environment = environment.texture;
-  world.environmentIntensity = .22;
+  world.environmentIntensity = .18;
   weapons.environmentIntensity = .65;
   world.add(createSky());
-  const sky = new THREE.HemisphereLight(0xd9f5ff, 0x9d9dc4, 1.2);
-  const sun = new THREE.DirectionalLight(0xffecd0, 2.0);
+  const sky = new THREE.HemisphereLight(0xdcecfb, 0x938b80, .88);
+  const sun = new THREE.DirectionalLight(0xffe5c2, 2.08);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = sun.shadow.camera.bottom = -38;
-  sun.shadow.camera.right = sun.shadow.camera.top = 38;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -30;
+  sun.shadow.camera.right = sun.shadow.camera.top = 30;
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 155;
   sun.shadow.bias = -.00018;
-  sun.shadow.normalBias = .035;
+  sun.shadow.normalBias = .012;
+  sun.shadow.radius = 2.1;
   sun.position.set(-38, 68, 22);
   world.add(sky, sun, sun.target);
   const toolCamera = new THREE.PerspectiveCamera();
@@ -41,7 +42,7 @@ export function createRendering(renderer: THREE.WebGLRenderer, world: THREE.Scen
   composer.addPass(worldPass);
   const occlusion = new SSAOPass(world, camera, 1, 1);
   occlusion.enabled = false;
-  occlusion.kernelRadius = .44;
+  occlusion.kernelRadius = .52;
   occlusion.minDistance = .001;
   occlusion.maxDistance = .065;
   composer.addPass(occlusion);
@@ -55,7 +56,7 @@ export function createRendering(renderer: THREE.WebGLRenderer, world: THREE.Scen
   composer.addPass(output);
   let quality = 'balanced';
   // Fixture meshes stay emissive. A fixed-size light pool avoids recompiling the scene's shaders on movement.
-  let lamps:THREE.PointLight[]=[];
+  let lamps:{light:THREE.PointLight;position:THREE.Vector3}[]=[];
   const localLights=Array.from({length:6},()=>new THREE.PointLight(0xffffff,0,17,2));
   world.add(...localLights);
   let details:THREE.Object3D[]=[];
@@ -68,19 +69,23 @@ export function createRendering(renderer: THREE.WebGLRenderer, world: THREE.Scen
       const distance=reach+o.userData.detailRadius;
       o.visible=camera.position.distanceToSquared(o.userData.detailCenter)<distance*distance;
     }
-    lamps.sort((a,b)=>a.position.distanceToSquared(last)-b.position.distanceToSquared(last));
+    const priority=(p:THREE.Vector3)=>p.distanceToSquared(last)+(p.y-last.y)**2*2.2;
+    lamps.sort((a,b)=>priority(a.position)-priority(b.position));
     for(const [i,slot] of localLights.entries()){
       const lamp=lamps[i];
       if(!lamp){slot.intensity=0;continue;}
-      slot.position.copy(lamp.position);slot.color.copy(lamp.color);
-      slot.intensity=lamp.intensity*(1-THREE.MathUtils.smoothstep(lamp.position.distanceTo(last),19,33));
+      const {light,position}=lamp;
+      slot.position.copy(position);slot.color.copy(light.color);
+      slot.distance=light.distance;
+      slot.decay=light.decay;
+      slot.intensity=light.intensity*1.18*(1-THREE.MathUtils.smoothstep(position.distanceTo(last),14,27));
     }
   }
   return {
     bindMap(map:THREE.Group){
       lamps=[];details=[];
       map.traverse(o=>{
-        if(o instanceof THREE.PointLight){lamps.push(o);o.visible=false;}
+        if(o instanceof THREE.PointLight){lamps.push({light:o,position:o.getWorldPosition(new THREE.Vector3())});o.visible=false;}
         if(o.userData.detailCenter)details.push(o);
       });
       last.x=Infinity;
@@ -99,13 +104,13 @@ export function createRendering(renderer: THREE.WebGLRenderer, world: THREE.Scen
       bloom.enabled = next === 'high';
       occlusion.enabled = next === 'high';
     },
-    render(underground: boolean) {
+    render(underground: boolean, sheltered=false) {
       // A roof suppresses directional sky and sun underground. Indoor fixtures provide local light.
       sun.visible = !underground;
-      sky.intensity = underground ? .65 : 1.2;
-      world.environmentIntensity = underground ? .10 : .22;
-      sun.target.position.set(camera.position.x, 0, camera.position.z);
-      sun.position.set(camera.position.x - 38, 68, camera.position.z + 22);
+      sky.intensity=THREE.MathUtils.lerp(sky.intensity,underground?.54:sheltered?.76:.88,.11);
+      world.environmentIntensity=THREE.MathUtils.lerp(world.environmentIntensity,underground?.10:sheltered?.15:.18,.11);
+      sun.target.position.set(camera.position.x, camera.position.y-1.6, camera.position.z);
+      sun.position.set(camera.position.x - 38, camera.position.y+66.4, camera.position.z + 22);
       sun.target.updateMatrixWorld();
       toolCamera.copy(camera, false);
       toolCamera.layers.set(1);

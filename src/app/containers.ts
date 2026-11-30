@@ -18,7 +18,7 @@ const silhouetteVertex = `
 const silhouetteFragment=`void main(){gl_FragColor=vec4(1.0);}`;
 
 export function addSearchContainers(map: FirstMap & { scene:THREE.Group }) {
-  const visuals=new Map<string,{root:THREE.Group;halo?:THREE.Group;center:THREE.Vector3;searched?:()=>void}>();
+  const visuals=new Map<string,{root:THREE.Group;halo?:THREE.Group;center:THREE.Vector3;open?:()=>boolean}>();
   const active=new Set<string>();
   const edge=(width:number)=>new THREE.ShaderMaterial({vertexShader:silhouetteVertex,fragmentShader:silhouetteFragment,
     uniforms:{viewport:{value:new THREE.Vector2(1,1)},width:{value:width}},side:THREE.BackSide,
@@ -41,7 +41,7 @@ export function addSearchContainers(map: FirstMap & { scene:THREE.Group }) {
     const support=map.blockedDistance(probe,[0,-1,0],1.76);
     root.position.y= support===null?t.position[1]-.12:probe[1]-support;
     root.userData.detailCenter=root.position;root.userData.detailRadius=1;
-    let searched:(()=>void)|undefined;
+    let open:(()=>boolean)|undefined;
     if(t.kind==='loose'){
       root.name='goods-'+t.id;const model=makeLootModel(t.item);
       model.rotation.y=[...t.id].reduce((sum,ch)=>sum+ch.charCodeAt(0),0)*.41;
@@ -53,7 +53,7 @@ export function addSearchContainers(map: FirstMap & { scene:THREE.Group }) {
       const floor=map.groundHeight?.([root.position.x,root.position.y-.42,root.position.z],.08);
       const tabletop=floor!=null&&root.position.y-floor<1.55;
       const variant=[...t.id].reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
-      const model=makeCaseModel(kind,tabletop,variant);root.add(model.root);searched=model.searched;
+      const model=makeCaseModel(kind,tabletop,variant);root.add(model.root);open=model.open;
       const [x,y,z]=root.position.toArray();
       const orientations=[0,Math.PI/2,Math.PI,-Math.PI/2];
       function access(angle:number){
@@ -67,19 +67,25 @@ export function addSearchContainers(map: FirstMap & { scene:THREE.Group }) {
     }
     map.scene.add(root);root.updateMatrixWorld(true);
     const center=new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
-    visuals.set(t.id,{root,center,searched});
+    visuals.set(t.id,{root,center,open});
   }
   for(const t of map.interactions)spawn(t);
   return {
     spawn,
     remove(id:string){const v=visuals.get(id);if(v){v.root.removeFromParent();visuals.delete(id);active.delete(id);}},
-    searched(id:string){visuals.get(id)?.searched?.();},
+    open(id:string){
+      const visual=visuals.get(id);
+      if (!visual?.open?.()) return;
+      visual.halo?.removeFromParent();
+      visual.halo=undefined;
+      new THREE.Box3().setFromObject(visual.root).getCenter(visual.center);
+    },
     updateHighlights(renderer:THREE.WebGLRenderer,eye:Vec3,aimed:string|undefined,consumed:ReadonlySet<string>){
       renderer.getDrawingBufferSize(viewport);
       normal.uniforms.viewport.value.copy(viewport);focused.uniforms.viewport.value.copy(viewport);
       normal.uniforms.width.value=1.3*renderer.getPixelRatio();focused.uniforms.width.value=2.3*renderer.getPixelRatio();
       const p=new THREE.Vector3(...eye);
-      const candidates=[...visuals.entries()].filter(([id,v])=>!consumed.has(id)&&v.root.visible&&v.center.distanceToSquared(p)<100)
+      const candidates=[...visuals.entries()].filter(([id,v])=>(!consumed.has(id)||(id===aimed&&v.open))&&v.root.visible&&v.center.distanceToSquared(p)<100)
         .sort((a,b)=>Number(b[0]===aimed)-Number(a[0]===aimed)||a[1].center.distanceToSquared(p)-b[1].center.distanceToSquared(p)).slice(0,14);
       const next=new Set(candidates.map(([id])=>id));
       for(const id of active)if(!next.has(id)){const v=visuals.get(id);if(v?.halo)v.halo.visible=false;}

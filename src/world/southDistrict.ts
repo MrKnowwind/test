@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder, mesh, strut } from './detail/geometry.ts';
-import { emissive, enamel, type Materials } from './detail/materialLibrary.ts';
+import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import {
   communityApproach, communityPad, communitySteps, residentialApproach, residentialPad, residentialSteps,
   southBuildings, transitNorth, transitPad, transitSouth,
@@ -11,9 +11,9 @@ import type { Solid } from './worldQueries.ts';
 
 export function buildSouthDistrict(root: THREE.Group, m: Materials, solids: Solid[],
   solid: (at: Vec3, size: Vec3, material: THREE.Material, bevel?: number) => THREE.Mesh) {
-  const cream=enamel(0xe6dbc4), green=enamel(0x568c77), orange=enamel(0xbd805b);
+  const cream=finish(0xe6dbc4,'plaster'), green=enamel(0x568c77), orange=finish(0xbd805b,'brick');
   const blue=enamel(0x577b94), glass=enamel(0x41687b), lamp=emissive(0xe1f7dc,.48);
-  const gravel=enamel(0xb0aa91), paving=enamel(0x94acaa), leaf=enamel(0x679576);
+  const gravel=enamel(0xb0aa91), paving=finish(0x94acaa,'tile'), leaf=enamel(0x679576);
   const foliage = new THREE.IcosahedronGeometry(1,1);
   function wallX(x:number,z1:number,z2:number,y:number,h:number,material:THREE.Material) {
     solid([x,y+h/2,(z1+z2)/2],[.26,h,z2-z1],material,.018);

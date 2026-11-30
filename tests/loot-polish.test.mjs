@@ -10,6 +10,7 @@ import { createFirstMap } from '../src/world/firstMap.ts';
 import { loosePoints } from '../src/world/loosePoints.ts';
 import { addSearchContainers } from '../src/app/containers.ts';
 import { auditStructure } from './scene-geometry-audit.mjs';
+import { eastCabins, westGuestCabins, shipLevels } from '../src/world/harborPlan.ts';
 
 function signature(root){
   root.updateMatrixWorld(true);const parts=[];
@@ -28,13 +29,20 @@ test('all 98 item IDs have distinct grounded procedural forms and clone independ
   }assert.equal(signatures.size,Object.keys(itemSpecs).length);
 });
 
-test('all case classes have distinguishable geometry and a separate searched indicator',()=>{
+test('each case class has distinguishable geometry and keeps its lid, door or drawer open',()=>{
   const signatures=new Set();
-  for(const kind of Object.keys(caseTypes)){
-    const c=makeCaseModel(kind,true),b=new THREE.Box3().setFromObject(c.root);
-    assert.ok(Math.abs(b.min.y)<.0001,kind);const s=signature(c.root);
-    assert.ok(!signatures.has(s),kind);signatures.add(s);
-    const before=c.indicator.material;c.searched();assert.notEqual(c.indicator.material,before);
+  for(const tabletop of [true,false])for(const kind of Object.keys(caseTypes)){
+    const c=makeCaseModel(kind,tabletop),b=new THREE.Box3().setFromObject(c.root);
+    assert.ok(Math.abs(b.min.y)<.0001,kind);
+    const closed=signature(c.root), before=c.indicator.material;
+    assert.ok(!signatures.has(closed)||!tabletop,kind);
+    if(tabletop)signatures.add(closed);
+    assert.equal(c.open(),true);
+    assert.notEqual(c.indicator.material,before);
+    const opened=signature(c.root);
+    assert.notEqual(opened,closed,kind);
+    assert.equal(c.open(),false);
+    assert.equal(signature(c.root),opened);
   }
   assert.equal(signatures.size,11);
 });
@@ -48,11 +56,24 @@ test('the depth-tested white outlines use normal/focused widths, hide after empt
   assert.ok(fixed.visible&&drop.visible);assert.equal(fixed.children[0].material.uniforms.width.value,2.3);
   assert.equal(drop.children[0].material.uniforms.width.value,1.3);assert.ok(drop.children[0].material.depthTest);assert.equal(drop.children[0].material.depthWrite,false);
   c.updateHighlights(renderer,[0,1.55,2],undefined,new Set(['fixed']));assert.equal(fixed.visible,false);
+  c.open('fixed');
+  c.updateHighlights(renderer,[0,1.55,2],'fixed',new Set(['fixed']));
+  const open=scene.getObjectByName('container-fixed').getObjectByName('interaction-outline');
+  assert.ok(open.visible);assert.notEqual(open,fixed);
   c.updateHighlights(renderer,[100,1.55,100],undefined,new Set());assert.equal(drop.visible,false);
   c.remove('drop');assert.equal(scene.getObjectByName('goods-drop'),undefined);c.dispose();
 });
 
 const environment=createEnvironment(),map=createFirstMap(42,environment);
+test('the five passenger cabins have reachable wall-side furniture and both warehouse doors share a clear aisle',()=>{
+  for(const {headWall,nightstand:[x,z]} of [...eastCabins,...westGuestCabins]){
+    const base=shipLevels.cabin;
+    const desk=environment.solids.find(s=>s.min[0]<x&&s.max[0]>x&&s.min[2]<z&&s.max[2]>z&&Math.abs(s.max[1]-base-.64)<.002);
+    assert.ok(desk&&desk.min[2]-headWall<.15,`nightstand at ${x},${z}`);
+    assert.ok(map.bodyClear([x,base,z+1.02],.33,1.8),`approach at ${x},${z}`);
+  }
+  for(let z=-5.6;z<=21.7;z+=.15)assert.ok(map.bodyClear([-4,0,z],.34,1.8),`warehouse aisle at ${z}`);
+});
 test('large exposed wall, soffit and fascia surfaces have no competing near-coplanar finish',()=>{
   const result=auditStructure(environment);
   assert.ok(result.faces>100000);

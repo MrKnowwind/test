@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder, gableRoof, mesh, strut } from './detail/geometry.ts';
-import { emissive, enamel, type Materials } from './detail/materialLibrary.ts';
+import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import { innBuilding, innDoorX, innNorth, innPad, innSouth, innStair, innUpperY } from './innPlan.ts';
 import { gradeHeight } from './terrainPlan.ts';
 import type { Solid } from './worldQueries.ts';
@@ -9,12 +9,12 @@ import type { Solid } from './worldQueries.ts';
 type Builder = (at: Vec3, size: Vec3, material: THREE.Material, bevel?: number) => THREE.Mesh;
 
 export function buildInn(root: THREE.Group, m: Materials, solids: Solid[], solid: Builder) {
-  const cream=enamel(0xe2d3b9), ochre=enamel(0xc58d61), pine=enamel(0x54786f);
+  const cream=finish(0xe2d3b9,'plaster'), ochre=enamel(0xc58d61), pine=enamel(0x54786f);
   const red=enamel(0xa86858), blue=enamel(0x4f7284);
   const window = new THREE.MeshStandardMaterial({
     color: 0xaac9cc, transparent: true, opacity: .28, roughness: .19, depthWrite: false,
   });
-  const carpet=enamel(0x8c695a), timber=enamel(0xa1775d), bulb=emissive(0xffdfae,.64);
+  const carpet=finish(0x8c695a,'fabric'), timber=finish(0xa1775d,'wood'), bulb=emissive(0xffdfae,.64);
   const y=innPad.height, upper=innUpperY, roof=upper+3.10;
   const {minX:x1,maxX:x2,minZ:z1,maxZ:z2}=innBuilding;
   const cx=(x1+x2)/2, cz=(z1+z2)/2;

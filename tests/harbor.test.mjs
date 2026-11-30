@@ -33,7 +33,7 @@ test('the four open container models admit the playable body, with reachable dis
 test('ship reception, three cabins, lounge and upper service points can be inspected on the correct deck',()=>{
   view(walk([-188,.7,-61],[[-195,-61],[-202,-60.6]]),'ship-reception');
   for(const [id,z] of [['ship-cabin-a',-51],['ship-cabin-b',-43],['ship-cabin-c',-35]]){
-    const p=walk([-188,.7,z+1],[[-194,z+1],[-194,z-1.4],[-203,z-1.4]]);view(p,id);
+    const p=walk([-188,.7,z+1],[[-203.6,z+1],[-203.6,z-1.15]]);view(p,id);
   }
   view(walk([-188,.7,-22],[[-203,-22]]),'ship-lounge');
   view(walk([-188,.7,-9],[[-196.5,-9]]),'ship-medical');
@@ -45,7 +45,14 @@ test('ship reception, three cabins, lounge and upper service points can be inspe
 test('expanded passenger wing connects eight distinct rooms, the forward lounge and aft rooms to the old corridor',()=>{
   const hall=walk([-188,.7,0],[[-188,12],[-208.5,12]]);
   for(const [id,z] of [['ship-galley',-84],['ship-dining',-67],['ship-cabin-d',-51],['ship-cabin-e',-34],['ship-theater',-16],['ship-laundry',7],['ship-crew',25],['ship-bulk-storage',37]]){
-    const room=walk(hall,[[-208.5,z],[-223.2,z]]);view(room,id);walk(room,[[-208.5,z]]);
+    const entry=[[-208.5,z],[-223.2,z]];
+    if(id==='ship-cabin-d'||id==='ship-cabin-e'){
+      const {position:[x,,front]}=map.interactions.find(t=>t.id===id);
+      const room=walk(hall,[...entry,[x,z],[x,front+1.26]]);
+      view(room,id);walk(room,[[x,z],...entry.reverse()]);
+    }else{
+      const room=walk(hall,entry);view(room,id);walk(room,[[-208.5,z]]);
+    }
   }
   view(walk(hall,[[-208.5,-83],[-204.3,-83]]),'ship-forward-lounge');
   for(const [id,z] of [['ship-aft-office',23],['ship-aft-quarters',36]])view(walk([-188,.7,12],[[-188,z],[-198.9,z]]),id);

@@ -457,6 +457,7 @@ export function createBackpackView(actions: Action) {
       gridFor(dest, s, 'source', source.entries);
     const status = document.createElement('p');
     status.id = 'search-status';
+    status.textContent = source.entries.length ? (source.entries.every(e=>e.revealed) ? '搜索完毕' : '') : '容器为空';
     dest.append(status);
     count = source.entries.filter((e) => e.revealed).length;
   }
@@ -589,8 +590,7 @@ export function createBackpackView(actions: Action) {
       const e = source.entries.find((e) => !e.revealed),
         status = q('#search-status');
       if (status)
-        status.textContent =
-          e && paused ? '已暂停' : e ? '搜索中' : '';
+        status.textContent = e ? (paused ? '已暂停' : '搜索中') : source.entries.length ? '搜索完毕' : '容器为空';
       panel
         .querySelector<HTMLElement>('.search-ring')
         ?.style.setProperty('--progress', (e ? (360 * e.progress) / e.duration : 360) + 'deg');

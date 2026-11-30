@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder } from './detail/geometry.ts';
-import { emissive, enamel, type Materials } from './detail/materialLibrary.ts';
+import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
+import { contactShade } from './detail/contactShade.ts';
+import { makeStorageCabinet } from './detail/caseModels.ts';
 import {
   marketAprons, marketShops, parkingKiosk, parkingNorth, parkingPad, parkingSouth,
   pharmacy, pharmacyNorth, pharmacyPad, pharmacySouth,
@@ -11,10 +13,10 @@ type Builder=(at:Vec3,size:Vec3,material:THREE.Material,bevel?:number)=>THREE.Me
 type Footprint={minX:number;maxX:number;minZ:number;maxZ:number};
 
 export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder) {
-  const cream=enamel(0xdfd7c1), blue=enamel(0x527e9e), orange=enamel(0xc78056);
-  const green=enamel(0x578678), orchid=enamel(0x807598), glass=enamel(0x456677);
+  const cream=finish(0xdfd7c1,'plaster'), blue=finish(0x527e9e,'metal'), orange=enamel(0xc78056);
+  const green=finish(0x578678,'metal'), orchid=finish(0x807598,'metal'), glass=enamel(0x456677);
   const mint=emissive(0xc0ffe7,.6), amber=emissive(0xffdfa1,.52);
-  const counterTop=enamel(0xb0bdaf);
+  const counterTop=finish(0xb0bdaf,'concrete');
 
   function wallZ(z:number,x1:number,x2:number,y:number,h:number,mat:THREE.Material) {
     solid([(x1+x2)/2,y+h/2,z],[x2-x1,h,.24],mat,.022);
@@ -34,7 +36,7 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder) 
   }
   function light(x:number,y:number,z:number,color:number) {
     box(root,color===0xffd6a3?amber:mint,2.15,.075,.23,x,y,z,.025);
-    const bulb=new THREE.PointLight(color,28,8,2);
+    const bulb=new THREE.PointLight(color,39,9,2);
     bulb.position.set(x,y-.15,z);root.add(bulb);
   }
   const foodPacket=enamel(0xccad70);
@@ -129,18 +131,39 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder) 
   }
 
   const py=pharmacyPad.height, p=pharmacy;
-  parapets(pharmacyPad,pharmacyNorth,pharmacySouth,cream);
-  box(root,sidewalk,7.8,.03,16,-66,py+.017,138);
+  const clinicWall=finish(0xdedcd0,'plaster'), clinicPanel=finish(0x7986a1,'panel');
+  const tile=finish(0xbfcac0,'tile',1.9), wallTile=finish(0x9eb5ad,'tile',1.65);
+  const ceiling=finish(0xd4dcd1,'ceiling',2.2), brick=finish(0xadb8ac,'brick');
+  const pane=new THREE.MeshStandardMaterial({color:0xa9d8df,roughness:.24,metalness:.10,transparent:true,opacity:.24,depthWrite:false});
+  parapets(pharmacyPad,pharmacyNorth,pharmacySouth,brick);
+  for(const [a,b] of [[pharmacyPad.minZ,p.minZ],[p.maxZ,pharmacyPad.maxZ]])
+    box(root,sidewalk,7.8,.03,b-a,-66,py+.017,(a+b)/2);
   wallX(p.minX,p.minZ,p.maxZ,py,4.0,cream);
   wallX(p.maxX,p.minZ,p.maxZ,py,4.0,cream);
+  box(root,tile,p.maxX-p.minX-.26,.027,p.maxZ-p.minZ-.26,(p.minX+p.maxX)/2,py+.018,(p.minZ+p.maxZ)/2);
+  for(const x of [p.minX+.143,p.maxX-.143]){
+    box(root,wallTile,.044,.86,12.85,x,py+.44,137.8);
+    box(root,m.zinc,.058,.063,12.8,x,py+.90,137.8);
+    box(root,m.steel,.063,.090,12.8,x,py+.07,137.8);
+  }
   for(const z of [p.minZ,p.maxZ]){
-    doorZ(z,p.minX,p.maxX,py,4.0,-66,3.1,orchid);
-    for(const x of [-72,-61.6]){
-      box(root,glass,2.63,1.4,.06,x,py+1.89,z+Math.sign(z-138)*.15,.045);
-      box(root,cream,2.81,.16,.41,x,py+1.09,z+Math.sign(z-138)*.19,.045);
+    const windows=[[-73.42,-70.58],[-63.02,-60.18]];
+    for(const [a,b] of [[p.minX,-73.42],[-70.58,-67.55],[-64.45,-63.02],[-60.18,p.maxX]])
+      wallZ(z,a,b,py,4,clinicPanel);
+    wallZ(z,-67.55,-64.45,py+2.45,1.55,clinicPanel);
+    for(const x of [-67.55,-64.45])box(root,m.zinc,.14,2.45,.32,x,py+1.225,z);
+    for(const [a,b] of windows){
+      const x=(a+b)/2,w=b-a;
+      wallZ(z,a,b,py,1.03,clinicWall);
+      wallZ(z,a,b,py+2.58,1.42,clinicPanel);
+      solid([x,py+1.805,z],[w-.10,1.49,.041],pane,0);
+      for(const frame of [a+.036,x,b-.036])box(root,m.zinc,.063,1.55,.17,frame,py+1.805,z);
+      for(const y of [1.033,2.577])box(root,m.zinc,w-.022,.059,.19,x,py+y,z);
+      box(root,clinicWall,w+.12,.098,.37,x,py+1.052,z+Math.sign(z-138)*.04,.014);
     }
   }
   box(root,orchid,16.55,.30,14.13,-67.65,py+4.14,137.8,.09);
+  box(root,ceiling,15.36,.042,13.05,-67.65,py+3.956,137.8);
   box(root,green,7.4,.20,3.24,-66,py+2.88,144.75,.10);
   box(root,mint,4.9,.06,.18,-66,py+2.753,145.65);
   box(root,glass,6.9,.42,4.95,-69.5,py+4.43,138.0,.045);
@@ -152,8 +175,35 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder) 
   wallX(-63.8,142.3,p.maxZ,py,3.35,glass);
   wallZ(139.12,-63.8,p.maxX,py,3.35,glass);
   for(const z of [132.45,134.95,141.9]){
+    contactShade(root,-74.6,py+.026,z,1.46,2.13);
     solid([-74.60,py+1.04,z],[.78,2.08,1.62],green,.056);
-    for(const h of [.53,1.05,1.58])box(root,cream,.14,.086,1.40,-74.12,py+h,z);
+    for(const h of [.47,.98,1.49]){
+      box(root,cream,.39,.051,1.40,-74.06,py+h,z);
+      box(root,m.zinc,.065,.074,1.43,-73.854,py+h,z);
+      for(const [i,dz] of [-.45,-.15,.18,.48].entries()){
+        const ht=.12+(i%3)*.035;
+        box(root,[cream,blue,orchid,orange][(i+Math.round(h*2))%4],.15,ht,.17,-73.985,py+h+.026+ht/2,z+dz,.009);
+        box(root,cream,.008,.035,.115,-73.905,py+h+.066,z+dz,.002);
+      }
+    }
+    box(root,mint,.13,.046,1.35,-74.111,py+1.92,z);
+  }
+  for(const [bay,z] of [134.4,141.1].entries()){
+    const x=-69.65;
+    contactShade(root,x,py+.039,z,1.48,3.14);
+    solid([x,py+.14,z],[.79,.28,2.50],green,.018);
+    solid([x,py+.91,z],[.075,1.54,2.40],clinicWall,.010);
+    for(const side of [-1,1])for(const [row,y] of [.35,.81,1.27].entries()){
+      box(root,clinicWall,.43,.061,2.36,x+side*.235,py+y,z,.008);
+      box(root,m.zinc,.038,.035,2.30,x+side*.446,py+y,z);
+      for(let item=0;item<7;item++){
+        const offset=-.99+item*.33,height=.19+item%3*.035;
+        const tint=[cream,green,blue,orange,orchid][(item+row+bay)%5];
+        box(root,tint,.21,height,.23,x+side*.23,py+y+.033+height/2,z+offset,.014);
+        box(root,cream,.011,.047,.155,x+side*.339,py+y+.105,z+offset,.003);
+      }
+    }
+    for(const dz of [-1.225,1.225])solid([x,py+.91,z+dz],[.77,1.58,.071],blue,.018);
   }
   solid([-60.9,py+1.13,136.12],[1.09,2.26,2.50],blue,.065);
   for(const z of [135.54,136.68]){
@@ -161,9 +211,15 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder) 
     box(root,mint,.06,.10,.73,-61.51,py+1.91,z);
   }
   solid([-60.85,py+.45,140.48],[1.22,.9,1.9],cream,.07);
-  box(root,orchid,1.10,.16,1.79,-60.85,py+.94,140.48,.06);
-  light(-70.7,py+3.86,135.25,0xb7e7f8);
-  light(-66,py+3.86,141.25,0xb7e7f8);
+  box(root,wallTile,1.10,.16,1.79,-60.85,py+.94,140.48,.060);
+  box(root,finish(0xece4d9,'fabric'),.88,.12,.41,-60.85,py+1.067,139.90,.04);
+  solid([-60.08,py+.92,141.88],[.45,1.84,1.0],cream,0).visible=false;
+  const medicalCabinet=makeStorageCabinet(1,1.84,.45,2);
+  medicalCabinet.position.set(-60.08,py,141.88);
+  medicalCabinet.rotation.y=-Math.PI/2;
+  root.add(medicalCabinet);
+  for(const z of [133.25,137.84,142.35])light(-70.7,py+3.50,z,0xcff5ee);
+  light(-66,py+3.50,141.25,0xddeff9);
 
   const vy=parkingPad.height, k=parkingKiosk;
   parapets(parkingPad,parkingNorth,parkingSouth,blue);

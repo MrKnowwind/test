@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, cable, cylinder, strut } from './detail/geometry.ts';
-import { emissive, enamel, type Materials } from './detail/materialLibrary.ts';
+import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import { portHauler } from './detail/portHauler.ts';
 import { servicePosition } from './layout.ts';
 import type { Solid } from './worldQueries.ts';
@@ -13,8 +13,8 @@ import {
 type Builder = (at: Vec3, size: Vec3, material: THREE.Material, bevel?: number) => THREE.Mesh;
 
 export function buildWorksites(root: THREE.Group, m: Materials, solids: Solid[], solid: Builder) {
-  const teal = enamel(0x3f7f7b), blue = enamel(0x4d6385), slate = enamel(0x526078);
-  const amber = enamel(0xa97551), cream = enamel(0xe0d8c1), dark = m.rubber;
+  const teal = finish(0x3f7f7b,'metal'), blue = enamel(0x4d6385), slate = finish(0x526078,'metal');
+  const amber = enamel(0xa97551), cream = finish(0xe0d8c1,'plaster'), dark = m.rubber;
   const glass = new THREE.MeshStandardMaterial({ color: 0x8ad0df, transparent: true, opacity: .24, depthWrite: false, roughness: .29 });
   const indicator = emissive(0xa4eed7, .55);
   const liquid = new THREE.MeshStandardMaterial({ color: 0x3b8886, roughness: .23, metalness: .26 });

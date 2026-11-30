@@ -457,7 +457,7 @@ test('every search case rests on a support surface and remains level after searc
     assert.notEqual(drop,null,'no surface below '+item.id);
     const model=map.scene.getObjectByName('container-'+item.id);
     assert.ok(Math.abs(model.position.y+drop-item.position[1])<.001,item.id);
-    cases.searched(item.id);
+    cases.open(item.id);
     assert.equal(model.rotation.z,0,item.id);
   }
 });

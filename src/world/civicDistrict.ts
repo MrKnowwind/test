@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {box,cylinder,mesh,strut} from './detail/geometry.ts';
-import {enamel,emissive,type Materials} from './detail/materialLibrary.ts';
+import {enamel,emissive,finish,type Materials} from './detail/materialLibrary.ts';
 import {northTerrace,terrainHeight,houses,northCustoms,observatory,observatoryUpperY} from './terrainPlan.ts';
 import type {Solid,Slope} from './worldQueries.ts';
 import { roads } from './roads.ts';
@@ -74,7 +74,7 @@ export function buildNorthTerrace(root:THREE.Group,m:Materials,solids:Solid[]){
 
 export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
   let group=new THREE.Group();group.name='north-civic';root.add(group);
-  const cream=enamel(0xe0dac1),sand=enamel(0xc8b494),brick=enamel(0xb66f64),sage=enamel(0x7caa91),slate=enamel(0x455d70),glass=enamel(0x52798b),blue=enamel(0x627da5),purple=enamel(0x877bb1),wood=enamel(0xa78763),light=emissive(0xe7f3d3,.45),green=enamel(0x4b906e);
+  const cream=finish(0xe0dac1,'plaster'),sand=enamel(0xc8b494),brick=finish(0xb66f64,'brick'),sage=enamel(0x7caa91),slate=enamel(0x455d70),glass=enamel(0x52798b),blue=enamel(0x627da5),purple=enamel(0x877bb1),wood=finish(0xa78763,'wood'),light=emissive(0xe7f3d3,.45),green=enamel(0x4b906e);
   const b=(x:number,y:number,z:number,w:number,h:number,d:number,mat:THREE.Material,bevel=0)=>box(group,mat,w,h,d,x,y,z,bevel);
   function solid(x:number,y:number,z:number,w:number,h:number,d:number,mat:THREE.Material,bevel=0){const o=b(x,y,z,w,h,d,mat,bevel);o.castShadow=true;solids.push({min:[x-w/2,y-h/2,z-d/2],max:[x+w/2,y+h/2,z+d/2]});return o;}
   function slab(x1:number,x2:number,z1:number,z2:number,y:number,mat=wood){b((x1+x2)/2,y-.11,(z1+z2)/2,x2-x1,.22,z2-z1,mat);solids.push({min:[x1,y-.22,z1],max:[x2,y,z2],floor:true,walkSurface:true,surface:'concrete'});}

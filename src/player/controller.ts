@@ -221,7 +221,7 @@ export function findInteraction(
   let best: MapInteraction | undefined;
   let bestScore = 0;
   for (const interaction of interactions) {
-    if (consumed.has(interaction.id)) continue;
+    if (consumed.has(interaction.id) && interaction.kind !== 'loot') continue;
     const [x, y, z] = interaction.position;
     const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2];
     const distance = Math.hypot(dx, dy, dz);

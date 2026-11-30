@@ -8,6 +8,9 @@ export const shipOutline=[[-208,-112],[-195,-105],[-186,-93],[-186,42],[-190,50]
 export const shipDeck={minX:-229,maxX:-186,minZ:-92,maxZ:42};
 export const sunDeck={minX:-220,maxX:-193,minZ:14,maxZ:39};
 export const shipLevels={cabin:.7,upper:4.1,sun:7.65,sea:-2.1};
+export const eastCabins=[-51,-43,-35].map(z=>({z,headWall:z-3,nightstand:[-203.6,z-2.52] as const}));
+export const westGuestCabins=[{headWall:-60,nightstand:[-225,-59.52] as const},
+  {headWall:-44,nightstand:[-225,-43.52] as const}];
 export const gangways=[-48,0].map(z=>({minX:-186.2,maxX:-164.8,minZ:z-1.6,maxZ:z+1.6,z}));
 export const offshoreWalkAreas=[shipDeck,...gangways];
 export const dispatchOffice={id:'dispatch',label:'港务调度办公室',minX:-154,maxX:-130,minZ:37,maxZ:54} as const;
@@ -39,9 +42,8 @@ export const harborInteractions:readonly MapInteraction[]=[
   loot('harbor-dispatch-kit','港务器材寄存柜','salvage',[-132,1.07,51.1]),
   loot('harbor-dispatch-office','调度二层设备','board',[-137,dispatchUpperY+1.07,49.8]),
   loot('ship-reception','邮轮接待登记箱','manual',[-202,1.77,-62]),
-  loot('ship-cabin-a','客房 A 行李箱','sealbag',[-203.6,1.77,-51]),
-  loot('ship-cabin-b','客房 B 储物箱','manual',[-203.6,1.77,-43]),
-  loot('ship-cabin-c','客房 C 旅行包','medkit',[-203.6,1.77,-35]),
+  ...eastCabins.map(({nightstand:[x,z]},i)=>loot('ship-cabin-'+['a','b','c'][i],
+    ['客房 A 行李箱','客房 B 储物箱','客房 C 旅行包'][i],(['sealbag','manual','medkit'] as const)[i],[x,1.46,z])),
   loot('ship-lounge','休息厅服务台','manual',[-203,1.77,-24]),
   loot('ship-medical','船舱医务柜','medkit',[-198,1.77,-9]),
   loot('ship-luggage','船员储物处','salvage',[-197.8,1.77,1.6]),
@@ -49,8 +51,8 @@ export const harborInteractions:readonly MapInteraction[]=[
   loot('ship-upper-locker','观景甲板储藏柜','manual',[-192.8,5.17,-19]),
   loot('ship-galley','配餐间冷藏柜','medkit',[-225,1.77,-84]),
   loot('ship-dining','餐厅服务台','manual',[-225,1.77,-67]),
-  loot('ship-cabin-d','家庭客房储物箱','sealbag',[-225,1.77,-51]),
-  loot('ship-cabin-e','双床客房旅行包','manual',[-225,1.77,-34]),
+  ...westGuestCabins.map(({nightstand:[x,z]},i)=>loot('ship-cabin-'+['d','e'][i],
+    ['家庭客房储物箱','双床客房旅行包'][i],(['sealbag','manual'] as const)[i],[x,1.46,z])),
   loot('ship-theater','影音厅设备柜','terminal',[-225,1.77,-16]),
   loot('ship-laundry','洗衣房物料柜','salvage',[-225,1.77,7]),
   loot('ship-crew','船员休息区储物柜','manual',[-225,1.77,25]),

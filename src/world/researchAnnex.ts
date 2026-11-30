@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder, mesh, strut } from './detail/geometry.ts';
-import { emissive, enamel, type Materials } from './detail/materialLibrary.ts';
+import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import {
   annexApproaches, annexWalk, archiveBuilding, archiveDoorX, archivePad, archiveStackEast, archiveStackRoof, archiveStair, archiveUpperY,
   observationBuilding, observationDoorX, observationPad, ridgeCrest, ridgeTrail,
@@ -11,8 +11,8 @@ import type { Solid } from './worldQueries.ts';
 type Builder = (at: Vec3, size: Vec3, material: THREE.Material, bevel?: number) => THREE.Mesh;
 
 export function buildResearchAnnex(root: THREE.Group, m: Materials, solids: Solid[], solid: Builder) {
-  const jade = enamel(0x4f8985), slate = enamel(0x526484), bronze = enamel(0xb08a61);
-  const linoleum = enamel(0xa9c4bc), floor = enamel(0x9c98ac), lamp = emissive(0xc6f6ea, .62);
+  const jade = finish(0x4f8985,'metal'), slate = enamel(0x526484), bronze = enamel(0xb08a61);
+  const linoleum = finish(0xa9c4bc,'tile'), floor = finish(0x9c98ac,'plaster'), lamp = emissive(0xc6f6ea, .62);
   const pane = new THREE.MeshStandardMaterial({ color: 0x81d4e4, transparent: true, opacity: .26, roughness: .27, depthWrite: false });
   const y = observationPad.height;
 

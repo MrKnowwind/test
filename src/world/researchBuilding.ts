@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, strut } from './detail/geometry.ts';
-import { emissive, enamel, type Materials } from './detail/materialLibrary.ts';
+import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import { researchApproach, researchBuilding, researchPad, researchSteps, researchStair, researchUpperY } from './researchPlan.ts';
 import type { Solid } from './worldQueries.ts';
 
 export function buildResearchBuilding(root: THREE.Group, m: Materials, solids: Solid[],
   solid: (at: Vec3, size: Vec3, material: THREE.Material, bevel?: number) => THREE.Mesh) {
   const y = researchPad.height, upper = researchUpperY;
-  const purple = enamel(0x746a9f), glass = enamel(0x36546b), trim = enamel(0x88a8b6);
+  const purple = finish(0x746a9f,'metal'), glass = enamel(0x36546b), trim = finish(0x88a8b6,'metal');
   const light = emissive(0xb3e6e3, .6);
   const { minX, maxX, minZ, maxZ } = researchBuilding;
   const centerX = (minX + maxX) / 2, centerZ = (minZ + maxZ) / 2;

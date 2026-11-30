@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder, gableRoof, mesh } from './detail/geometry.ts';
-import { emissive, enamel, type Materials } from './detail/materialLibrary.ts';
+import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import { streetLots, type DistrictName, type Fixture, type Roof, type Side, type StreetLot } from './portLots.ts';
 import { buildRoomFixture, doorHeight, doorWidth, roomCase, type BuildSolid, type FixtureSite, type ShopRooms } from './shopRooms.ts';
 
@@ -146,7 +146,7 @@ export function* buildPortBlocks(root:THREE.Group,m:Materials,solid:BuildSolid) 
   const result:ShopRooms={doors:[],cases:[],occupants:[]};
   const wallDepth=.19;
   const glass=enamel(0x466d83), lamp=emissive(0xbee9dd,.43);
-  const palette=Object.fromEntries(Object.entries(buildingColors).map(([id,color])=>[id,enamel(color)]));
+  const palette=Object.fromEntries(Object.entries(buildingColors).map(([id,color])=>[id,finish(color,id==='residential'?'brick':id==='research'?'plaster':'metal')]));
   for(const [visited,plan] of streetPlans.entries()) {
     const accent=palette[plan.district];
     if(!isStreetBuilding(plan)) {

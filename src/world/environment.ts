@@ -3,7 +3,8 @@ import { siteInteractions, supplySites } from './supplySites.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MapInteraction, Vec3 } from '../contracts/demo.ts';
 import { box, cable, cylinder, mesh, strut } from './detail/geometry.ts';
-import { createMaterialLibrary, enamel, paving, emissive } from './detail/materialLibrary.ts';
+import { createMaterialLibrary, enamel, paving, emissive, finish } from './detail/materialLibrary.ts';
+import { contactShade } from './detail/contactShade.ts';
 import { createShippingContainer, foldedSheet } from './detail/createShippingContainer.ts';
 import { buildStreetCourts } from './streetCourts.ts';
 import { freightHalls, upperRoutes } from './upperRoutes.ts';
@@ -75,8 +76,8 @@ function* environmentSteps() {
   scene.name = '盐港隔离区';
   const solids: Solid[] = [];
   const m = createMaterialLibrary();
-  const painted = enamel(0x357c97);
-  const offwhite = enamel(0xe2ebeb);
+  const painted = finish(0x357c97,'panel');
+  const offwhite = finish(0xe2ebeb,'plaster');
   const rust = enamel(0xf46e5c);
   const groundMaterial = paving(0x96a6bf);
   const yellow = m.safety;
@@ -99,8 +100,6 @@ function* environmentSteps() {
 
   function solid(at: Vec3, size: Vec3, material: THREE.Material, bevel = .025) {
     const piece = box(staticRoot, material, ...size, ...at, bevel);
-    piece.geometry = piece.geometry.clone();
-    tileByPosition(piece.geometry, material === m.concrete ? 2.5 : 3.5);
     piece.castShadow = true;
     obstacle(...at, ...size);
     return piece;
@@ -452,22 +451,40 @@ function* environmentSteps() {
     box(staticRoot,yellow,.10,.012,20,x,.026,8);
     for(const z of [0,8,16])box(staticRoot,offwhite,.60,.014,.15,x,.029,z);
   }
-  for(const [x,z,w,h,d] of [[-12,3,2,1.4,1.5],[-12,8,2,1.4,1.5],[-13.4,16,1.5,1.4,1.3]]) {
-    crate(x,0,z,w,h,d); crate(x,.14+h,z,w*.88,.7,d*.9);
+  // Shelving and staging face the loading lane. The two roll-up openings share a clear centre aisle.
+  for(const z of [3.0,9.4,16.4]){
+    const x=-14.85, depth=1.37, length=4.1;
+    contactShade(staticRoot,x,.036,z,2.28,5.1);
+    for(const dx of [-.62,.62])for(const dz of [-1.96,1.96]){
+      solid([x+dx,1.58,z+dz],[.12,3.16,.12],painted,.012);
+      box(staticRoot,m.zinc,.23,.044,.23,x+dx,.024,z+dz,.004);
+    }
+    for(const y of [.34,1.43,2.52]){
+      solid([x,y,z],[depth,.11,length],m.steel,.012);
+      box(staticRoot,yellow,.032,.095,length-.10,x+depth/2+.018,y,z);
+      box(staticRoot,m.timber,depth-.06,.043,length-.18,x,y+.076,z);
+    }
+    for(const dz of [-1,1])crate(x,.30,z+dz,.84,.72,1.48);
+    for(const dz of [-1.15,.95])crate(x,1.40,z+dz,.86,.51,1.04);
   }
-  // Workbench and rifle rack are inside the east aisle, not on a blocked pedestal.
-  solid([-6,.48,5.9],[4.1,.96,.85],m.steel,.025);
-  box(staticRoot,m.timber,4.22,.07,.96,-6,1.01,5.9,.009);
+  for(const z of [3.8,8.2,13.5]){
+    contactShade(staticRoot,5.85,.036,z,2.9,3.7);
+    crate(5.85,0,z,1.60,.84,1.85);
+    crate(5.85,.98,z,1.28,.51,1.45);
+  }
+  solid([6.75,.48,17.8],[.86,.96,3.7],m.steel,.025);
+  box(staticRoot,m.timber,.97,.07,3.82,6.75,1.01,17.8,.009);
+  box(staticRoot,painted,.11,.86,3.64,7.28,1.44,17.8,.012);
+  for(const z of [16.45,17.35,18.25,19.15])box(staticRoot,m.zinc,.12,.042,.30,7.17,1.55,z,.005);
   solid([-21,.48,27.9],[1.8,.96,.9],painted,.025);
   district('wharf');
   crate(-37,dock.y,-9,1.4,.7,1.0);
   solid([-43,.48+dock.y,20.8],[1.8,.96,.9],painted,.025);
   district('warehouse');
-  solid([-10.55,.55,14.4],[3.6,1.1,1.15],painted,.07);
-  for (const x of [-11.65, -10.55, -9.45]) box(staticRoot, m.zinc, .48, .10, .84, x, 1.12, 14.4);
-  lamp([-4,5.8,8],0xffd5a3,120);
-  lamp([-4,5.8,19],0xffc28b,90);
-  lamp([-4,5.8,-2],0xffc28b,90);
+  solid([-11.65,.55,14.4],[2.55,1.1,1.15],painted,.05);
+  for (const x of [-12.45,-11.65,-10.85]) box(staticRoot,m.zinc,.42,.08,.84,x,1.10,14.4);
+  for(const z of [-2,5.7,13.4,19])lamp([-4,5.65,z],0xffe6c7,116);
+  for(const z of [2.8,10.4,17.1])lamp([-12.7,3.52,z],0xdaf1ff,22,[-14.1,1.4,z]);
 
   yield .3;
   district('plant');
@@ -894,25 +911,65 @@ function tileByPosition(geometry: THREE.BufferGeometry, scale: number) {
   }
 }
 
+function tileTriangles(geometry:THREE.BufferGeometry,scale:number) {
+  const positions=geometry.getAttribute('position'),uv=geometry.getAttribute('uv');
+  const point=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3();
+  for(let i=0;i<positions.count;i+=3){
+    point.fromBufferAttribute(positions,i);
+    a.fromBufferAttribute(positions,i+1).sub(point);
+    b.fromBufferAttribute(positions,i+2).sub(point);
+    a.cross(b);
+    const x=Math.abs(a.x),y=Math.abs(a.y),z=Math.abs(a.z);
+    const floor=y>=x&&y>=z, side=!floor&&x>=z;
+    for(let j=i;j<i+3;j++)uv.setXY(j,(side?positions.getZ(j):positions.getX(j))/scale,
+      (floor?positions.getZ(j):positions.getY(j))/scale);
+  }
+}
+
 function* batchStatic(root: THREE.Group) {
   root.updateMatrixWorld(true);
   const batches=new Map<string,{material:THREE.Material;geometries:THREE.BufferGeometry[];cast:boolean;receive:boolean}>();
   const sources:THREE.Mesh[]=[];
   const palettes=new Map<string,THREE.MeshToonMaterial>();
+  const localFinishes=new Map<string,THREE.MeshToonMaterial>();
   const sphere=new THREE.Sphere();
+  const bounds=new THREE.Box3(),size=new THREE.Vector3();
   const detailBatches=new Set<string>();
   const meshes:THREE.Mesh[]=[];
-  root.traverse(object=>{if(object instanceof THREE.Mesh && !Array.isArray(object.material) && !object.material.transparent)meshes.push(object);});
+  root.traverseVisible(object=>{if(object instanceof THREE.Mesh && !Array.isArray(object.material) && !object.material.transparent)meshes.push(object);});
   for (const [index,object] of meshes.entries()) {
-    const original=object.material as THREE.Material;
+    let original=object.material as THREE.Material;
+    if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
+    bounds.copy(object.geometry.boundingBox!).applyMatrix4(object.matrixWorld).getSize(size);
+    const longest=Math.max(size.x,size.y,size.z),shortest=Math.min(size.x,size.y,size.z);
+    if(original instanceof THREE.MeshToonMaterial&&!original.map&&!original.normalMap&&!original.alphaMap&&
+      !original.vertexColors&&original.emissive.getHex()===0){
+      const floor=size.y<.24&&size.x>2.5&&size.z>2.5;
+      const wall=size.y>1.2&&Math.max(size.x,size.z)>1.8&&Math.min(size.x,size.z)<.45;
+      const kind=floor?'concrete':wall?'plaster':longest>4&&shortest>.25?'panel':'paint';
+      const scale=floor||wall?2:longest<.5?.38:longest<1.6?.75:1.5;
+      const key=[original.id,kind,scale].join('/');
+      const authored=original;
+      if(!localFinishes.has(key)){
+        const textured=finish(authored.color,kind,scale);
+        textured.side=authored.side;
+        textured.depthWrite=authored.depthWrite;
+        textured.opacity=authored.opacity;
+        localFinishes.set(key,textured);
+      }
+      original=localFinishes.get(key)!;
+    }
+    if(longest>=.25&&longest<=6.5&&size.y>.14&&shortest>.075)object.castShadow=true;
     let material=original;
-    const tint=original instanceof THREE.MeshToonMaterial && !original.map && !original.normalMap &&
-      !original.alphaMap && !original.vertexColors && original.emissive.getHex()===0;
+    const finishMetres=original.userData.finishMetres as number|undefined;
+    const tint=original instanceof THREE.MeshToonMaterial && (!original.map || finishMetres) && (!original.normalMap || finishMetres) &&
+      !original.alphaMap && !original.vertexColors && original.emissive.getHex()===0 ? original : undefined;
     if(tint){
-      const signature=[original.gradientMap?.id,original.side,original.opacity,original.depthWrite].join('/');
+      const signature=[tint.gradientMap?.id,tint.map?.id,tint.normalMap?.id,tint.normalScale.x,
+        tint.side,tint.opacity,tint.depthWrite].join('/');
       let palette=palettes.get(signature);
       if(!palette){
-        palette=original.clone() as THREE.MeshToonMaterial;palette.color.setHex(0xffffff);palette.vertexColors=true;
+        palette=tint.clone();palette.color.setHex(0xffffff);palette.vertexColors=true;
         palettes.set(signature,palette);
       }
       material=palette;
@@ -927,8 +984,9 @@ function* batchStatic(root: THREE.Group) {
     for(const attr of Object.keys(geometry.attributes))if(!['position','normal','uv','color'].includes(attr))geometry.deleteAttribute(attr);
     if(!geometry.hasAttribute('uv'))geometry.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(geometry.getAttribute('position').count*2),2));
     geometry.applyMatrix4(object.matrixWorld);
+    if(finishMetres)tileTriangles(geometry,finishMetres);
     if(tint){
-      const c=original.color, colors=new Uint8Array(geometry.getAttribute('position').count*3);
+      const c=tint.color, colors=new Uint8Array(geometry.getAttribute('position').count*3);
       const r=Math.round(255*c.r),g=Math.round(255*c.g),b=Math.round(255*c.b);
       for(let i=0;i<colors.length;i+=3){colors[i]=r;colors[i+1]=g;colors[i+2]=b;}
       geometry.setAttribute('color',new THREE.BufferAttribute(colors,3,true));

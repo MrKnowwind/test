@@ -1,37 +1,206 @@
 import * as THREE from 'three';
-import { box, cylinder } from './geometry.ts';
-import { enamel, emissive } from './materialLibrary.ts';
+import { box, cylinder, mergeRigidDetails } from './geometry.ts';
+import { enamel, emissive, finish } from './materialLibrary.ts';
 import type { CaseKind } from '../../raid/loot.ts';
 
-const dark=enamel(0x293d4c),steel=enamel(0xa7bcc1),white=enamel(0xdceae3),rubber=enamel(0x43525b),wood=enamel(0xb68c61),woodDark=enamel(0x795c49),orange=enamel(0xe0a159),red=enamel(0xca716b),blue=enamel(0x699bb0),green=enamel(0x769b87),glass=enamel(0x79b8ba),light=emissive(0x8affdc,.55),idle=enamel(0x64767a);
+const dark=enamel(0x293d4c), steel=finish(0xa7bcc1,'metal'), white=enamel(0xdceae3),
+  rubber=enamel(0x43525b), wood=finish(0xb68c61,'wood'), woodDark=finish(0x795c49,'wood'),
+  orange=enamel(0xe0a159), red=enamel(0xca716b), blue=enamel(0x699bb0),
+  green=enamel(0x769b87), glass=enamel(0x79b8ba), light=emissive(0x8affdc,.55), idle=enamel(0x64767a);
 
-/** +Z is the accessible front. Table variants have compact footprints. */
-export function makeCaseModel(kind:CaseKind, tabletop:boolean, variant=0){
+const cabinets=[finish(0x91aaa0,'panel'),finish(0x6c8fa8,'panel'),finish(0xdceae3,'panel')];
+const frameMetal=finish(0x838c61,'panel');
+const cabinetTrim=finish(0x536c69,'paint'), carton=finish(0xc3a274,'cardboard');
+
+export function makeStorageCabinet(width:number,height:number,depth:number,variant=0,opened=false) {
   const root=new THREE.Group();
-  const b=(m:THREE.Material,w:number,h:number,d:number,x=0,y=h/2,z=0,r=.018)=>box(root,m,w,h,d,x,y,z,Math.min(r,w*.2,h*.2,d*.2));
-  const handle=(w:number,y:number,z:number,x=0,m=dark)=>{b(m,w,.027,.026,x,y,z,.007);for(const dx of [-w*.4,w*.4])b(m,.019,.044,.032,x+dx,y-.005,z-.008,.005);};
-  let w=.51,d=.32,h=.25;
-  function shell(color:THREE.Material){b(dark,w,h*.12,d,0,h*.06);b(color,w-.018,h*.87,d-.018,0,h*.55);}
-  function top(m:THREE.Material){b(m,w+.018,.033,d+.016,0,h-.006);}
-  function clasp(y:number,z:number){for(const x of [-w*.30,w*.30]){b(dark,.035,.052,.018,x,y,z,.004);b(steel,.027,.020,.021,x,y+.004,z+.008,.004);}}
-  function cabinet(color:THREE.Material, rows:number){shell(color);for(let i=0;i<rows;i++){const y=.05+(h-.075)*(i+.5)/rows;b(color,w-.046,(h-.075)/rows-.014,.020,0,y,d/2+.004,.006);handle(w*.34,y,d/2+.027);}b(steel,w,.025,d,0,h-.012);}
-  switch(kind){
-    case 'tin': w=.46;d=.26;h=.20;shell(green);top(green);clasp(h*.72,d/2+.01);handle(.18,h*.49,d/2+.028);for(const x of [-.18,.18])b(dark,.026,h*.81,.031,x,h*.47,d/2+.014);break;
-    case 'medical': w=tabletop?.43:.65;d=tabletop?.25:.40;h=tabletop?.25:.78;shell(white);top(white);b(red,w*.88,.14,d+.012,0,h*.62,0,.007);b(white,.08,.024,.008,0,h*.62,d/2+.015);b(white,.024,.08,.008,0,h*.62,d/2+.017);handle(.13,h*.84,d/2+.02);if(!tabletop)handle(.20,h*.3,d/2+.02);else handle(.15,h+.025,0);break;
-    case 'tool':w=.53;d=.31;h=.22;shell(variant%2?orange:red);top(dark);handle(.19,h+.030,0,0,steel);clasp(h*.70,d/2+.012);for(const x of [-.215,.215])b(rubber,.025,h*.74,d+.014,x,h*.44,0,.007);break;
-    case 'drawers':w=tabletop?.45:.56;d=tabletop?.27:.38;h=tabletop?.27:.72;cabinet(variant%2?wood:blue,tabletop?2:3);break;
-    case 'crate':w=tabletop?.49:.73;d=tabletop?.32:.48;h=tabletop?.28:.44;shell(variant%3?wood:green);top(variant%3?wood:green);for(const x of [-w*.36,w*.36]){b(woodDark,.034,h,d+.025,x,h*.50,0,.005);b(woodDark,.034,.024,d+.025,x,h+.013,0,.002);}for(const y of [.04,h*.75])b(woodDark,w+.02,.032,.026,0,y,d/2+.012,.003);break;
-    case 'locker':w=tabletop?.42:.55;d=tabletop?.29:.40;h=tabletop?.37:.91;shell(blue);b(blue,w*.86,h*.86,.026,0,h*.53,d/2+.004,.008);for(let i=0;i<3;i++)b(dark,w*.50,.015,.008,0,h*.84-i*.026,d/2+.021,.002);handle(.088,h*.49,d/2+.033,w*.30);for(const x of [-w*.45,w*.45])b(steel,.035,.04,.035,x,.026,d/2-.034);break;
-    case 'cold':w=tabletop?.43:.63;d=tabletop?.29:.44;h=tabletop?.27:.80;shell(white);b(white,w*.94,h*.88,.030,0,h*.52,d/2+.006,.014);b(glass,w*.62,h*.42,.015,0,h*.64,d/2+.024,.008);handle(.105,h*.33,d/2+.038,w*.25);for(let i=0;i<4;i++)b(dark,.045,.019,.007,-.075+i*.05,h*.13,d/2+.024,0);break;
-    case 'panel':w=tabletop?.44:.60;d=tabletop?.24:.39;h=tabletop?.27:.67;shell(dark);b(steel,w*.91,h*.84,.020,0,h*.53,d/2+.004,.008);b(dark,w*.5,h*.30,.015,-w*.11,h*.69,d/2+.019,.005);b(glass,w*.41,h*.21,.009,-w*.11,h*.69,d/2+.029,.004);for(const x of [-w*.24,0,w*.24])cylinder(root,x===0?orange:green,.017,.019,x,h*.31,d/2+.024,12).rotation.x=Math.PI/2;handle(.075,h*.54,d/2+.024,w*.33);break;
-    case 'files':w=tabletop?.46:.64;d=tabletop?.30:.42;h=tabletop?.34:.87;cabinet(steel,tabletop?3:4);for(let i=0;i<(tabletop?3:4);i++)b(white,.095,.038,.008,-w*.28,.05+(h-.075)*(i+.5)/(tabletop?3:4),d/2+.020,.002);break;
-    case 'cage':w=tabletop?.52:.76;d=tabletop?.34:.51;h=tabletop?.34:.57;b(wood,w,.06,d,0,.03);b(dark,w-.05,.028,d-.04,0,.077);for(const z of [-d/2,d/2]){for(let i=0;i<6;i++)b(steel,.023,h,.023,-w/2+i*w/5,h/2+.025,z,.002);for(const y of [.085,h*.58,h])b(steel,w+.024,.026,.029,0,y,z,.002);}for(const x of [-w/2,w/2])for(const y of [.085,h])b(steel,.023,.026,d,x,y,0,.002);break;
-    case 'carrier':w=.45;d=.35;h=.32;shell(dark);top(steel);for(const x of [-w*.38,w*.38])b(steel,.036,h+.04,d+.026,x,h/2,0,.005);b(glass,w*.62,.098,.019,0,h*.55,d/2+.01,.008);handle(.14,h+.026,0,0,steel);clasp(h*.79,d/2+.018);break;
+  const shell=cabinets[variant%cabinets.length];
+  const w=width/1.56,h=height/2.15,d=depth/.68;
+  const piece=(parent:THREE.Object3D,mat:THREE.Material,x:number,y:number,z:number,a:number,b:number,c:number)=>
+    box(parent,mat,a*w,b*h,c*d,x*w,y*h,z*d,Math.min(.012,a*w*.18,b*h*.18,c*d*.18));
+  const base=(mat:THREE.Material,x:number,y:number,z:number,a:number,b:number,c:number)=>piece(root,mat,x,y,z,a,b,c);
+  base(shell,0,1.08,-.30,1.49,1.99,.055);
+  for(const x of [-.716,.716]){
+    base(shell,x,1.08,0,.065,1.99,.63);
+    base(cabinetTrim,x*.96,1.08,.30,.065,1.96,.050);
+    for(const z of [-.23,.23])base(dark,Math.sign(x)*.59,.054,z,.17,.108,.15);
   }
-  const indicator=b(light,.038,.018,.012,w*.35,h*.92,d/2+.035,.003);
-  root.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(root);
-  root.position.y=-bounds.min.y;
+  base(cabinetTrim,0,.15,0,1.53,.084,.65);
+  base(shell,0,2.096,0,1.52,.070,.66);
+  for(const y of [.24,.71,1.19,1.67]){
+    base(cabinetTrim,0,y,-.012,1.37,.044,.58);
+    base(steel,0,y,.275,1.37,.054,.029);
+  }
+  for(const side of [-1,1]){
+    const door=new THREE.Group();
+    door.position.set(side*.685*w,0,.31*d);
+    const x=-side*.342;
+    const p=(mat:THREE.Material,x:number,y:number,z:number,a:number,b:number,c:number)=>piece(door,mat,x,y,z,a,b,c);
+    p(shell,x,1.14,.017,.678,1.74,.049);
+    for(const edge of [-1,1]){
+      p(cabinetTrim,x+edge*.317,1.14,.047,.032,1.73,.016);
+      p(cabinetTrim,x,1.14+edge*.845,.047,.66,.039,.016);
+    }
+    for(const row of [.46,1.79])for(let i=0;i<4;i++)p(dark,x,row+i*.039,.048,.39,.017,.010);
+    p(steel,x,1.57,.05,.235,.071,.013);
+    p(cabinetTrim,-side*.55,1.14,.055,.10,.24,.015);
+    for(const y of [1.06,1.22])p(orange,-side*.55,y,.082,.067,.039,.050);
+    p(orange,-side*.55,1.14,.104,.049,.182,.033);
+    for(const y of [.41,1.88])p(steel,0,y,.056,.060,.105,.044);
+    if(opened)door.rotation.y=side*1.62;
+    root.add(door);
+    door.traverse(o=>{if(o instanceof THREE.Mesh)o.castShadow=true;});
+    mergeRigidDetails(door);
+  }
+  if(opened)for(const [x,y,w,h,mat] of [[-.35,.264,.57,.32,frameMetal],[.36,.264,.55,.31,carton],
+    [-.33,.735,.59,.26,white],[.32,.735,.49,.30,carton],[0,1.215,1.03,.27,blue],[-.34,1.695,.53,.22,green]] as const){
+    base(mat,x,y+h/2,.01,w,h,.41);
+    base(cabinetTrim,x,y+h-.013,.013,w+.014,.035,.411);
+    base(dark,x,y+h*.57,.222,w*.29,.038,.012);
+  }
+  root.traverse(o=>{if(o instanceof THREE.Mesh)o.castShadow=true;});
+  mergeRigidDetails(root);
+  return root;
+}
+
+/** +Z is the access side. All moving parts are modelled around their physical hinge or slide. */
+export function makeCaseModel(kind:CaseKind, tabletop:boolean, variant=0) {
+  const root=new THREE.Group();
+  const mechanisms:(()=>void)[]=[];
+  let parent=root;
+  let w=.51,d=.32,h=.25;
+  const b=(mat:THREE.Material,width:number,height:number,depth:number,x=0,y=height/2,z=0,r=.012)=>
+    box(parent,mat,width,height,depth,x,y,z,Math.min(r,width*.2,height*.2,depth*.2));
+  function assembly(x:number,y:number,z:number,draw:()=>void) {
+    const part=new THREE.Group();
+    part.name='case-moving-part';
+    part.position.set(x,y,z);
+    root.add(part);
+    parent=part;
+    draw();
+    parent=root;
+    return part;
+  }
+  function handle(width:number,y:number,z:number,x=0,mat=dark) {
+    b(mat,width,.022,.023,x,y,z,.005);
+    for(const dx of [-width*.39,width*.39])b(mat,.017,.034,.029,x+dx,y,z-.009,.004);
+  }
+  function frame(color:THREE.Material,sides:boolean) {
+    b(dark,w-.025,.032,d-.020,0,.016);
+    b(color,w,.039,d,0,.049);
+    b(color,w,.034,d,0,h-.017);
+    b(color,w-.030,h-.075,.026,0,h*.50,-d/2+.016);
+    if(sides)for(const x of [-w/2+.016,w/2-.016])b(color,.032,h-.072,d-.034,x,h*.51);
+  }
+  function shelf(y:number,material=dark) {
+    b(material,w-.070,.024,d-.054,0,y,-.012);
+    b(steel,w-.075,.013,.017,0,y+.005,d/2-.033,.002);
+  }
+  function cabinet(color:THREE.Material, rows:number, doors='plain') {
+    frame(color,true);
+    for(let row=1;row<=rows;row++)shelf(.06+(h-.09)*row/(rows+1));
+    const double=doors==='medical'&&!tabletop, panels=double?2:1;
+    for(let i=0;i<panels;i++){
+      const side=i===0?1:-1, width=(w-.025)/panels;
+      const door=assembly(side*(-w/2+.010),0,d/2+.007,()=>{
+        const x=side*(width/2+.002);
+        b(color,width-.005,h-.071,.027,x,h*.51,0,.009);
+        handle(.075,h*.49,.027,side*(width-.081));
+        for(const y of [h*.22,h*.76])b(steel,.028,.034,.028,side*.007,y,.016,.003);
+        if(doors==='medical'){
+          b(red,width*.74,.072,.010,x,h*.69,.018);
+          b(white,.046,.012,.007,x,h*.69,.025,.001);
+          b(white,.012,.045,.007,x,h*.69,.030,.001);
+        } else if(doors==='cold'){
+          b(glass,width*.62,h*.37,.014,x,h*.69,.020,.006);
+          for(let j=0;j<4;j++)b(dark,.031,.010,.006,x-.065+j*.043,h*.18,.018,.001);
+        } else if(doors==='locker'){
+          for(let j=0;j<3;j++)b(dark,width*.45,.011,.006,x,h*.83-j*.023,.019,.002);
+        } else if(doors==='panel'){
+          b(dark,width*.66,h*.35,.014,x-side*.012,h*.69,.019);
+          b(glass,width*.51,h*.20,.009,x-side*.012,h*.70,.027);
+          for(const dx of [-.057,0,.057])cylinder(parent,dx===0?orange:green,.012,.010,x+dx,h*.32,.024,10).rotation.x=Math.PI/2;
+        } else {
+          for(const y of [h*.24,h*.77])b(steel,width*.67,.022,.012,x,y,.021);
+        }
+      });
+      mechanisms.push(()=>{door.rotation.y=-side*Math.PI*.58;});
+    }
+  }
+  function drawers(color:THREE.Material,rows:number,labels:boolean) {
+    frame(color,true);
+    const rowHeight=(h-.084)/rows;
+    for(let i=0;i<rows;i++){
+      const y=.055+rowHeight*(i+.5), height=rowHeight-.012;
+      const drawer=assembly(0,y,0,()=>{
+        b(dark,w-.070,.013,d-.056,0,-height/2+.012);
+        for(const x of [-w/2+.052,w/2-.052])b(steel,.021,height*.59,d-.056,x,-height*.15);
+        b(steel,w-.064,height*.59,.017,0,-height*.15,-d/2+.035);
+        b(color,w-.030,height,.026,0,0,d/2+.005,.005);
+        handle(w*.29,0,d/2+.029,labels?.035:0);
+        if(labels)b(white,.062,.023,.009,-w*.27,0,d/2+.022,.002);
+      });
+      if(i===rows-1 || (!tabletop&&i===0))mechanisms.push(()=>{drawer.position.z=d*(i===0?.27:.53);});
+    }
+  }
+  function chest(color:THREE.Material,lidColor:THREE.Material,style:CaseKind) {
+    b(dark,w-.026,.033,d-.024,0,.0165);
+    b(color,w,.035,d,0,.042);
+    const sideHeight=h-.068, y=.06+sideHeight/2;
+    for(const x of [-w/2+.019,w/2-.019])b(color,.038,sideHeight,d,x,y);
+    for(const z of [-d/2+.016,d/2-.016])b(color,w-.069,sideHeight,.032,0,y,z);
+    for(const x of [-w*.31,w*.31]){
+      b(dark,.035,.052,.017,x,h*.72,d/2+.010,.004);
+      b(steel,.026,.019,.016,x,h*.72+.007,d/2+.019,.003);
+    }
+    if(style==='crate')for(const x of [-w*.36,w*.36])b(woodDark,.038,h-.045,d+.016,x,(h-.045)/2);
+    if(style==='tool'||style==='carrier')for(const x of [-w*.43,w*.43])b(rubber,.027,h*.74,d+.014,x,h*.45);
+    if(style==='carrier')b(glass,w*.55,.080,.012,0,h*.48,d/2+.007);
+    if(style==='tin')handle(.16,h*.48,d/2+.020);
+    const lid=assembly(0,h-.009,-d/2+.016,()=>{
+      b(lidColor,w+.014,.032,d+.012,0,0,d/2-.016,.007);
+      for(const x of [-w*.31,w*.31])b(steel,.049,.019,.043,x,.005,-.008,.003);
+      if(style==='crate')for(const x of [-w*.36,w*.36])b(woodDark,.038,.017,d+.015,x,.017,d/2-.016);
+      if(style==='tool'||style==='carrier')handle(w*.31,.029,d/2-.016,0,steel);
+    });
+    mechanisms.push(()=>{lid.rotation.x=-Math.PI*.49;});
+  }
+  switch(kind){
+    case 'tin': w=.46;d=.26;h=.20;chest(green,green,kind);break;
+    case 'medical': w=tabletop?.43:.65;d=tabletop?.25:.40;h=tabletop?.25:.78;cabinet(white,tabletop?1:2,kind);break;
+    case 'tool': w=.53;d=.31;h=.22;chest(variant%2?orange:red,dark,kind);break;
+    case 'drawers': w=tabletop?.45:.56;d=tabletop?.27:.38;h=tabletop?.27:.72;drawers(variant%2?wood:blue,tabletop?2:3,false);break;
+    case 'crate': w=tabletop?.49:.73;d=tabletop?.32:.48;h=tabletop?.28:.44;chest(variant%3?wood:green,variant%3?wood:green,kind);break;
+    case 'locker': w=tabletop?.42:.55;d=tabletop?.29:.40;h=tabletop?.37:.91;cabinet(blue,tabletop?1:2,kind);break;
+    case 'cold': w=tabletop?.43:.63;d=tabletop?.29:.44;h=tabletop?.27:.80;cabinet(white,tabletop?1:2,kind);break;
+    case 'panel': w=tabletop?.44:.60;d=tabletop?.24:.39;h=tabletop?.27:.67;cabinet(steel,1,kind);break;
+    case 'files': w=tabletop?.46:.64;d=tabletop?.30:.42;h=tabletop?.34:.87;drawers(steel,tabletop?3:4,true);break;
+    case 'cage': {
+      w=tabletop?.52:.76;d=tabletop?.34:.51;h=tabletop?.34:.57;
+      b(wood,w,.06,d);
+      for(const x of [-w/2+.014,w/2-.014])for(const y of [.087,h-.014])b(steel,.023,.026,d,x,y);
+      for(const y of [.085,h-.014])b(steel,w,.026,.023,0,y,-d/2+.012);
+      for(let i=0;i<6;i++)b(steel,.019,h-.074,.023,-w/2+.013+i*(w-.026)/5,h/2+.028,-d/2+.012);
+      for(const x of [-w/2+.014,w/2-.014])for(const z of [-d*.28,0,d*.28])b(steel,.024,h-.075,.020,x,h/2+.029,z);
+      const gate=assembly(-w/2+.014,0,d/2-.009,()=>{
+        for(const y of [.087,h-.014])b(steel,w-.015,.025,.023,w/2-.013,y);
+        for(let i=0;i<6;i++)b(steel,.023,h-.076,.021,i*(w-.028)/5,h/2+.027);
+        handle(.085,h*.53,.018,w*.80);
+      });
+      mechanisms.push(()=>{gate.rotation.y=-Math.PI*.60;});
+      break;
+    }
+    case 'carrier': w=.45;d=.35;h=.32;chest(dark,steel,kind);break;
+  }
+  const indicator=b(light,.038,.018,.012,w*.35,.044,d/2+.018,.003);
   root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
-  return {root,indicator,searched(){indicator.material=idle;}};
+  mergeRigidDetails(root,[indicator]);
+  let opened=false;
+  return {root,indicator,open(){
+    if(opened)return false;
+    opened=true;
+    for(const move of mechanisms)move();
+    indicator.material=idle;
+    return true;
+  }};
 }
