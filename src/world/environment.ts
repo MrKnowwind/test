@@ -489,6 +489,9 @@ function* environmentSteps() {
   yield .3;
   district('plant');
   // East plant: elevated maintenance deck, tanks, horizontal pipes and open ground bypass.
+  // The skirt encloses a solid equipment base. Leaving an empty interior lets
+  // a descending player occupy an unconnected space below the deck.
+  obstacle(40.45,1.50,-6,20.86,3.00,20);
   solid([30,1.55,-6],[.28,3.1,20],m.concrete,.03);
   solid([50.9,1.55,-6],[.28,3.1,20],m.concrete,.03);
   solid([40.5,1.55,-16],[21,3.1,.28],m.concrete,.03);

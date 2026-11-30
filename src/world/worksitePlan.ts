@@ -13,12 +13,21 @@ export const officeStair = { x: 18.7, footZ: -9.8, topZ: -20.2, width: 2.25, ris
 export const controlStair = { x: 201, footZ: -19.3, topZ: -31.0, width: 2.30, rise: 3.64 };
 export const drainChannel = { minX: 157, maxX: 166, minZ: -43, maxZ: -18, height: -1.12 };
 export const drainCrossings = [-38, -26].map(z => ({ minX: 156.65, maxX: 166.35, minZ: z - 1.85, maxZ: z + 1.85 }));
+export const drainBays = [
+  [drainChannel.minZ, drainCrossings[0].minZ],
+  [drainCrossings[0].maxZ, drainCrossings[1].minZ],
+  [drainCrossings[1].maxZ, drainChannel.maxZ],
+].map(([minZ,maxZ])=>({...drainChannel,minZ,maxZ}));
+export const filterBasin = {minX:121.12,maxX:128.26,minZ:-8.35,maxZ:-2.45};
+export const restrictedWater = [...drainBays,filterBasin];
 
 const inBounds = (x: number, z: number, bounds: typeof sortingHall) =>
   x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
 
 export function worksitePlace([x, y, z]: Vec3) {
   if (y < -.1 || y > 7) return undefined;
+  if (x>=drainChannel.minX-6&&x<=drainChannel.maxX+6&&z>=drainChannel.minZ-5&&z<=drainChannel.maxZ+5)
+    return {id:'drain', name:'工业排水渠'};
   if (inBounds(x, z, sortingHall)) return { id: 'sorting', name: '物流分拣中心', floor: y >= sortingStair.rise - .12 ? '夹层' : '1F' };
   if (inBounds(x, z, logisticsOffice)) return { id: 'office', name: '物流办公楼', floor: y >= officeStair.rise - .12 ? '2F' : '1F' };
   if (inBounds(x, z, controlMain) || inBounds(x, z, controlAnnex))

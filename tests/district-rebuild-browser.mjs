@@ -174,6 +174,40 @@ try {
     await page.evaluate(() => raidQA.pose(raidQA.state().feet, -Math.PI / 2));
     await capture('switchgear-interior');
     await walkTo(120, -93.5);
+
+    // Reproduce the reported view, then try to enter the channel with real input.
+    await page.evaluate(()=>raidQA.pose([152,3.5,-20],-.89,-.37));
+    await page.keyboard.down('4');
+    await tick();
+    await page.keyboard.up('4');
+    await capture('industrial-drain');
+    const approach=async (feet,yaw,jump=false)=>{
+      await page.evaluate(([p,a])=>raidQA.pose(p,a),[feet,yaw]);
+      await page.keyboard.down('w');
+      if(jump)await page.keyboard.down('Space');
+      try{
+        await tick(2);
+        if(jump)await page.keyboard.up('Space');
+        await tick(25,100);
+      }finally{
+        await page.keyboard.up('w');
+        if(jump)await page.keyboard.up('Space');
+      }
+      return (await state()).feet;
+    };
+    assert.ok((await approach([161.5,0,-15],0))[2]>-18,'walk must stop at the south guard');
+    assert.ok((await approach([161.5,0,-15],0,true))[2]>-18,'jump must stop at the south guard');
+    for(const z of [-38,-26]){
+      await page.evaluate(([x,z])=>raidQA.pose([x,0,z],-Math.PI/2),[153,z]);
+      await walkTo(173,z);
+      await walkTo(153,z);
+    }
+    await page.keyboard.press('Escape');
+    await tick();
+    await page.locator('#creative-flight').check({force:true});
+    await resume();
+    assert.ok((await approach([161.5,12,-15],0))[2]>-18,'flight must not cross the basin boundary');
+    report.water='Walk, jump and creative flight stopped at the basin. Both bridges passed in both directions.';
   }
   assert.deepEqual(report.errors, []);
 } catch (error) {

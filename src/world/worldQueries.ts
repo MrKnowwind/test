@@ -5,6 +5,7 @@ import { offshoreWalkAreas,shipEnvelope } from './harborPlan.ts';
 import { terrainHeight } from './terrainPlan.ts';
 import { isLabLevel, lab, ramp, researchPad } from './researchPlan.ts';
 import { isLandAt, landBounds } from './landPlan.ts';
+import { restrictedWater } from './worksitePlan.ts';
 export { lab, ramp } from './researchPlan.ts';
 
 export interface Slope {
@@ -45,7 +46,11 @@ function inside(rect: { minX: number; maxX: number; minZ: number; maxZ: number }
   return x >= rect.minX && x <= rect.maxX && z >= rect.minZ && z <= rect.maxZ;
 }
 function playable(x:number,z:number){return isLandAt(x,z)||offshoreWalkAreas.some(area=>inside(area,x,z));}
-function playableFootprint(x:number,z:number,radius:number){return [-radius,radius].every(dx=>[-radius,radius].every(dz=>playable(x+dx,z+dz)));}
+function playableFootprint(x:number,z:number,radius:number){
+  if(restrictedWater.some(area=>inside(area,x,z) ||
+    (Math.max(area.minX-x,0,x-area.maxX)**2+Math.max(area.minZ-z,0,z-area.maxZ)**2<radius*radius)))return false;
+  return [-radius,radius].every(dx=>[-radius,radius].every(dz=>playable(x+dx,z+dz)));
+}
 
 function floorAt(x: number, y: number, z: number) {
   if (!isLandAt(x, z)) return null;

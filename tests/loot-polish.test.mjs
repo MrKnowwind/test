@@ -11,6 +11,7 @@ import { loosePoints } from '../src/world/loosePoints.ts';
 import { addSearchContainers } from '../src/app/containers.ts';
 import { auditStructure } from './scene-geometry-audit.mjs';
 import { eastCabins, westGuestCabins, shipLevels } from '../src/world/harborPlan.ts';
+import { dropPlacement } from '../src/world/dropPlacement.ts';
 
 function signature(root){
   root.updateMatrixWorld(true);const parts=[];
@@ -99,6 +100,43 @@ test('container geometry does not sink into physical furniture or walls',()=>{
       assert.ok(!overlap.every(n=>n>.015),t.id+' overlaps '+JSON.stringify(s));
     }
   }
+});
+
+test('fixed containers and every preplaced loose-loot site in 256 seeds rest on visible scenery',()=>{
+  const fixtures=[];
+  map.scene.updateMatrixWorld(true);
+  const scenery=environment.scene.children[0];
+  scenery.traverseVisible(object=>{if(object.isMesh)fixtures.push(object);});
+  assert.ok(fixtures.length>1000);
+  const placements=new Map();
+  for(const target of map.interactions)if(target.kind==='loot'||target.kind==='loose')placements.set(target.id,target);
+  for(let seed=0;seed<256;seed++){
+    for(const target of loosePoints(seed,mapInteractions,p=>map.blockedDistance(p,[0,-1,0],3),environment.outdoorLoot))
+      placements.set(target.id,target);
+  }
+  const ray=new THREE.Raycaster();
+  ray.far=.12;
+  for(const t of placements.values()){
+    const [x,y,z]=t.position,probe=[x,y+(t.kind==='loot'?.16:0),z];
+    const support=map.blockedDistance(probe,[0,-1,0],1.76);
+    assert.notEqual(support,null,t.id);
+    const base=probe[1]-support;
+    ray.set(new THREE.Vector3(x,base+.04,z),new THREE.Vector3(0,-1,0));
+    const hit=ray.intersectObjects(fixtures,false)[0];
+    assert.ok(hit&&Math.abs(hit.point.y-base)<.08,t.id);
+  }
+});
+
+test('airborne item placement settles to a collision surface and rejects closed water',()=>{
+  const position=dropPlacement(map,[151,14,-21],0,[]);
+  assert.ok(position&&Math.abs(position[1]-.15)<.001);
+  for(const [feet,yaw] of [[[167.2,8,-20],Math.PI/2],[[156,12,-33],-Math.PI/2]]){
+    const drop=dropPlacement(map,feet,yaw,[]);
+    assert.ok(drop);
+    assert.ok(map.bodyClear([drop[0],drop[1]-.125,drop[2]],.16,.4));
+  }
+  assert.equal(dropPlacement(map,[161,12,-32],0,[]),undefined);
+  assert.equal(dropPlacement(map,[-178,15,10],0,[]),undefined);
 });
 
 test('visual land continues beyond three shores but does not extend the playable map',()=>{

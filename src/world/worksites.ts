@@ -6,7 +6,7 @@ import { portHauler } from './detail/portHauler.ts';
 import { servicePosition } from './layout.ts';
 import type { Solid } from './worldQueries.ts';
 import {
-  controlAnnex, controlMain, controlStair, drainChannel, drainCrossings, logisticsOffice,
+  controlAnnex, controlMain, controlStair, drainBays, drainChannel, drainCrossings, filterBasin, logisticsOffice,
   officeStair, repairShop, sortingHall, sortingStair, vehicleCourt,
 } from './worksitePlan.ts';
 
@@ -17,7 +17,7 @@ export function buildWorksites(root: THREE.Group, m: Materials, solids: Solid[],
   const amber = enamel(0xa97551), cream = finish(0xe0d8c1,'plaster'), dark = m.rubber;
   const glass = new THREE.MeshStandardMaterial({ color: 0x8ad0df, transparent: true, opacity: .24, depthWrite: false, roughness: .29 });
   const indicator = emissive(0xa4eed7, .55);
-  const liquid = new THREE.MeshStandardMaterial({ color: 0x3b8886, roughness: .23, metalness: .26 });
+  const liquid = new THREE.MeshStandardMaterial({ color: 0x3b7773, roughness: .40, metalness: .16 });
   const railPosts = new Set<string>();
 
   function wallX(x: number, z1: number, z2: number, bottom: number, top: number, material: THREE.Material) {
@@ -268,27 +268,40 @@ export function buildWorksites(root: THREE.Group, m: Materials, solids: Solid[],
     const { minX: west, maxX: east, minZ: north, maxZ: south, height } = drainChannel;
     box(root, liquid, east - west - .24, .037, south - north - .21, (west + east) / 2, height + .29, (north + south) / 2);
     for (const [z, material] of [[north, m.steel], [south, m.concrete]] as const) wallZ(z, west, east, height, -.04, material);
+    for(const z of [north,south]){
+      handrail(west,z,east,z,0);
+      box(root,m.steel,2.55,.82,.16,(west+east)/2,height+.48,z+(z===north?.13:-.13),.025);
+      for(let bar=-5;bar<=5;bar++)box(root,m.zinc,.045,.68,.05,(west+east)/2+bar*.20,height+.49,z+(z===north?.23:-.23));
+    }
     for (const x of [west, east]) {
       wallX(x, north, south, height, -.04, m.concrete);
-      handrail(x, north, x, drainCrossings[0].minZ, 0);
-      handrail(x, drainCrossings[0].maxZ, x, drainCrossings[1].minZ, 0);
-      handrail(x, drainCrossings[1].maxZ, x, south, 0);
+      for(const bay of drainBays)handrail(x,bay.minZ,x,bay.maxZ,0);
     }
     for (const {minX,maxX,minZ,maxZ} of drainCrossings) {
       deck(minX, maxX, minZ, maxZ, 0, m.zinc);
       handrail(minX, minZ + .05, maxX, minZ + .05, 0);
       handrail(minX, maxZ - .05, maxX, maxZ - .05, 0);
     }
-    wallZ(-8.35, 121.1, 128.3, 0, .73, m.concrete);
-    wallZ(-2.45, 121.1, 128.3, 0, .73, m.concrete);
-    for (const x of [121.12, 128.26]) wallX(x, -8.35, -2.45, 0, .73, m.concrete);
+    const {minX,maxX,minZ,maxZ}=filterBasin;
+    for(const z of [minZ,maxZ]){
+      wallZ(z,minX,maxX,0,.73,m.concrete);
+      handrail(minX,z,maxX,z,.73);
+    }
+    for(const x of [minX,maxX]){
+      wallX(x,minZ,maxZ,0,.73,m.concrete);
+      handrail(x,minZ,x,maxZ,.73);
+    }
     box(root, liquid, 6.9, .055, 5.64, 124.7, .087, -5.4);
     for (const z of [-7.0, -5.5, -4.0]) {
       box(root, m.zinc, 6.53, .09, .16, 124.7, .74, z);
       cylinder(root, m.steel, .39, .60, 125, .63, z, 12);
     }
     table(130.5, -5.3, 2.32, 1.23, 0, teal);
-    for (const z of [-39, -37.7]) cable(root, amber, [[143,4.14,z],[154,4.14,z],[154,-.38,z],[156.8,-.38,z]], .14);
+    for (const z of [-34.8,-33.5]) {
+      cable(root, amber, [[143,4.14,z],[154,4.14,z],[154,-.42,z],[157.46,-.42,z]], .14);
+      cylinder(root,m.steel,.235,.085,157.24,-.42,z,16).rotation.z=Math.PI/2;
+      cylinder(root,m.rubber,.145,.019,157.48,-.42,z,16).rotation.z=Math.PI/2;
+    }
   }
 
   // E4: a glazed observation wing overlooks the treatment plant, with a lower equipment annex.

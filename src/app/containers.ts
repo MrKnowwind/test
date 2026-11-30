@@ -27,8 +27,8 @@ export function addSearchContainers(map: FirstMap & { scene:THREE.Group }) {
   function silhouette(root:THREE.Group){
     const group=new THREE.Group();group.name='interaction-outline';group.visible=false;
     root.updateMatrixWorld(true);const inverse=root.matrixWorld.clone().invert();
-    root.traverse(o=>{
-      if(!(o instanceof THREE.Mesh)||!o.visible)return;
+    root.traverseVisible(o=>{
+      if(!(o instanceof THREE.Mesh))return;
       const copy=new THREE.Mesh(o.geometry,normal);copy.matrixAutoUpdate=false;
       copy.matrix.multiplyMatrices(inverse,o.matrixWorld);copy.renderOrder=90;copy.frustumCulled=false;group.add(copy);
     });

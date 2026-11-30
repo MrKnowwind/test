@@ -222,7 +222,7 @@ export function createRaid(runId: string, seed: number, map: RaidMap, plan: Load
     }
     return box;
   }
-  function equipPack(from: string, id: number | undefined, at: Vec3) {
+  function equipPack(from: string, id: number | undefined, at: Vec3 | undefined) {
     if (result) return;
     const box = search.containers.get(from),
       e = id === undefined ? undefined : box?.entries.find((e) => e.id === id && e.revealed);
@@ -232,7 +232,7 @@ export function createRaid(runId: string, seed: number, map: RaidMap, plan: Load
         : id === undefined
           ? ground.get(from)
           : e;
-    if (!c || !isPack(c.item) || backpack.equipped && !canDrop(at,id===undefined?from:undefined)) return;
+    if (!c || !isPack(c.item) || backpack.equipped && (!at||!canDrop(at,id===undefined?from:undefined))) return;
     if (from === 'carried') backpack.remove(id!);
     else if (e && box) {
       box.entries.splice(box.entries.indexOf(e), 1);
@@ -244,7 +244,7 @@ export function createRaid(runId: string, seed: number, map: RaidMap, plan: Load
     }
     log.first ??= itemSpecs[c.item].name;
     const old = backpack.swap(c);
-    const dropped = old ? drop(old, at) : undefined;
+    const dropped = old && at ? drop(old, at) : undefined;
     checkCard();
     return { dropped };
   }

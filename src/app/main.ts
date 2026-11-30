@@ -30,6 +30,7 @@ import { createGameView, itemName } from '../ui/gameView.ts';
 import { createOutpostView } from '../ui/outpostView.ts';
 import { createSettingsView } from '../ui/settingsView.ts';
 import { createFirstMap } from '../world/firstMap.ts';
+import { dropPlacement } from '../world/dropPlacement.ts';
 import { createEnvironmentAsync } from '../world/environment.ts';
 import { createLoadingView } from '../ui/loadingView.ts';
 import { createRendering } from './rendering.ts';
@@ -129,7 +130,8 @@ async function startGame() {
     run.raid.setCreative(on);run.combat.setCreative(on);
     run.frame=run.combat.snapshot();run.treatment.cancel();hurtTime=0;dirty=true;
   },(item,qty,ground)=>{
-    const at=ground?dropPoint(true):undefined;
+    const at=ground?dropPoint():undefined;
+    if(ground&&!at)return '附近没有可放置物品的表面';
     const generated=run.raid.generateItem(item,qty,at);
     if(!generated)return ground?'附近地面已满，请移动后再试':run.raid.backpack.failure(item);
     if(typeof generated==='object')run.containers.spawn(generated);
@@ -174,7 +176,10 @@ async function startGame() {
       if(!cargo||!reachable(id)||!run.raid.collect(id))return false;
       run.containers.remove(id);pickedUp(cargo.item,cargo.quantity);return true;
     },
-    unpack(){const t=run.raid.unpack(dropPoint());if(!t)return false;run.containers.spawn(t);return true;},
+    unpack(){
+      const at=dropPoint();if(!at)return false;
+      const t=run.raid.unpack(at);if(!t)return false;run.containers.spawn(t);return true;
+    },
     stow:(slot,p)=>run.raid.stow(slot,p),holster:id=>run.raid.holster(id),
     equipFrom:(id,entry,slot)=>reachable(id)&&run.raid.equipFromContainer(id,entry,slot),
     use(id) {
@@ -186,6 +191,7 @@ async function startGame() {
     discard(s,container) {
       if(s.from==='source' && (!container || !reachable(container)))return false;
       const at=dropPoint();
+      if(!at)return false;
       const t=s.from==='bag'?run.raid.dropCarried(s.id,at)
         :s.from==='slot'?run.raid.dropSlot(equipSlot(s.entry.item)!,at)
         :run.raid.discardSource(container!,s.id,at);
@@ -277,19 +283,9 @@ async function startGame() {
     const distance=d.length();d.normalize();
     return distance<=3 && run.map.blockedDistance(eye,[d.x,d.y,d.z],Math.max(0,distance-.24))===null;
   }
-  function dropPoint(settle=false):readonly [number,number,number]{
-    const [x,feetY,z]=run.player.feet;
-    const y=settle?(run.map.groundHeight?.(run.player.feet,.2)??feetY):feetY;
-    const near=run.raid.targets.filter(t=>t.id.startsWith('drop-') && run.raid.ground.has(t.id) && Math.hypot(t.position[0]-x,t.position[2]-z)<3);
-    for(const radius of [.8,1.25,1.55]){
-      for(const offset of [0,-.42,.42,-.85,.85,-1.4,1.4,Math.PI]){
-        const a=run.player.yaw+offset;
-        const pos=run.map.moveGrounded([x,y,z],-Math.sin(a)*radius,-Math.cos(a)*radius,.22,.65);
-        if(near.every(t=>Math.hypot(t.position[0]-pos[0],t.position[2]-pos[2])>.4))
-          return [pos[0],pos[1]+.15,pos[2]];
-      }
-    }
-    return [x,y+.15,z];
+  function dropPoint(){
+    const ground=run.raid.targets.filter(t=>run.raid.ground.has(t.id)||t.kind==='loot');
+    return dropPlacement(run.map,run.player.feet,run.player.yaw,ground);
   }
   function disposeRun() {
     run.containers.dispose();

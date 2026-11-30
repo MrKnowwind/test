@@ -19,7 +19,7 @@ import { houses, observatoryFloor, observatoryUpperY, terrainHeight, tidalWalk }
 import { plantedIslands } from '../src/world/arcology.ts';
 import { roads } from '../src/world/roads.ts';
 import { freightHalls } from '../src/world/upperRoutes.ts';
-import { controlStair, drainCrossings, officeStair, sortingStair, worksiteInteractions, worksitePlace } from '../src/world/worksitePlan.ts';
+import { controlStair, drainCrossings, officeStair, restrictedWater, sortingStair, worksiteInteractions, worksitePlace } from '../src/world/worksitePlan.ts';
 
 const map = createFirstMap(42);
 const radius=.36, height=1.8;
@@ -271,6 +271,29 @@ test('the industrial workspaces and two drainage bridges connect the plant to th
   assert.equal(walk(observation,[[187.3,-32.2],[201,-32.2],[201,-18.1],[197.5,-18.1],[197.5,-26],[182.5,-26]])[1],0);
   assert.equal(walk([182,0,-90],[[189,-90]])[1],0);
   for(const item of worksiteInteractions)assert.equal(map.interactions.filter(t=>t.id===item.id).length,1);
+});
+
+test('every water section blocks entry on foot, by jumping and in flight, with two clear bridges',()=>{
+  for(const area of restrictedWater){
+    const x=(area.minX+area.maxX)/2,z=(area.minZ+area.maxZ)/2;
+    for(const y of [0,1.20,9,40]){
+      assert.equal(map.bodyClear([x,y,z],radius,height),false);
+      for(const [start,dx,dz] of [
+        [[area.minX-1.2,y,z],2.4,0],[[area.maxX+1.2,y,z],-2.4,0],
+        [[x,y,area.minZ-1.2],0,2.4],[[x,y,area.maxZ+1.2],0,-2.4],
+      ]){
+        const p=map.moveBody(start,dx,0,dz,radius,height);
+        assert.ok(p[0]<area.minX||p[0]>area.maxX||p[2]<area.minZ||p[2]>area.maxZ,JSON.stringify(p));
+      }
+    }
+    assert.ok(map.blockedDistance([x,8,z],[0,-1,0],12)!==null,'movement restriction adds no overhead ray obstruction');
+  }
+  for(const {minZ,maxZ} of drainCrossings){
+    for(const z of [minZ+.55,(minZ+maxZ)/2,maxZ-.55]){
+      assert.equal(walk([153,0,z],[[174,z],[153,z]])[1],0);
+    }
+  }
+  assert.equal(map.bodyClear([135,0,-43],radius,height),false,'equipment platform has a solid foundation');
 });
 
 test('sample, power and freight lift are reachable through the actual underground openings',()=>{
