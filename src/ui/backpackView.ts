@@ -32,7 +32,8 @@ export function createBackpackView(actions: Action) {
   const panel = document.createElement('section');
   panel.id = 'backpack-panel';
   panel.hidden = true;
-  panel.innerHTML = `<div class="bag-window"><header><h2>随身装备</h2><div id="bag-danger" role="status"></div><button id="bag-close" aria-label="关闭背包">×</button></header>
+  panel.setAttribute('aria-labelledby','bag-title');
+  panel.innerHTML = `<div class="bag-window"><header><h2 id="bag-title">随身装备</h2><div id="bag-danger" role="status"></div><button id="bag-close" aria-label="关闭背包">×</button></header>
   <div class="bag-columns"><div class="equipment"><h3>装备</h3><section id="loadout" class="gear-arrangement" aria-label="装备槽"><div class="gear-top"><canvas class="operator-portrait" aria-label="出击队员"></canvas><div class="gear-wearable-grid"></div></div><div class="gear-weapon-grid"></div></section></div>
   <div class="carry-column"><h3>携行 <span id="bag-size"></span></h3><div id="carry-grids"></div></div>
   <div class="bag-container" hidden><h3 id="container-title"></h3><div id="container-labels" class="loot-labels" hidden></div><div id="container-content"></div></div></div>
@@ -572,6 +573,7 @@ export function createBackpackView(actions: Action) {
       bag = b;
       target = t;
       source = c;
+      q('#bag-title').textContent=t?.kind==='loot'?'搜索容器':t?'查看物资':'随身装备';
       clearSelection();
       msg('');
       panel.hidden = false;

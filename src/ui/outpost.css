@@ -2,7 +2,7 @@
   padding: clamp(12px, 4vw, 60px);
   background: linear-gradient(90deg,#132023e8 0%,#152527ba 51%,#14202530 100%);
 }
-#overlay .panel, #settings-dialog, #backpack-panel .bag-window {
+#overlay .panel, #settings-dialog {
   color: #e8eeeb;
   background: #172325f5;
   border: 1px solid #71847c70;
@@ -105,15 +105,15 @@
 #binding-status { color: #f3d298; font-size: 13px; }
 #settings-reset { margin-left: auto; }
 
-#hud-minimap { position: absolute; top: clamp(12px, 3vh, 26px); right: clamp(12px, 2vw, 30px); width: clamp(112px, 13vw, 186px); border: 1px solid #b5c4ab86; box-shadow: 0 4px 16px #101c2485; }
-#hud-minimap canvas { width: 100%; display: block; opacity: .91; }
-#minimap-floor { position: absolute; left: 7px; bottom: 6px; color: #f3ead4; font-size: 11px; }
+#hud-minimap { position: absolute; top: var(--hud-inset-y); right: var(--hud-inset-x); width: clamp(108px, 12vw, 174px); overflow: hidden; background: #17262d; border: 1px solid #9eb9b05c; border-radius: 4px; box-shadow: 0 4px 14px #101c2460; }
+#hud-minimap canvas { width: 100%; display: block; }
+#minimap-floor { position: absolute; left: 6px; bottom: 6px; padding: 2px 6px; border-radius: 2px; color: #e9f3ed; background: #15262d; font-size: 10px; }
 #raid-objectives { position: absolute; left: clamp(12px, 2vw, 30px); top: 44%; display: grid; gap: 4px; }
 #raid-objectives h2 { margin: 0; color: #f1eee2; font-size: 13px; text-shadow: 0 1px 4px #000; }
 #objective-list { display: grid; gap: 4px; }
 #objective-list article { display: grid; gap: 2px; padding: 7px 10px; color: #ecf2ed; background: #192829e6; border-left: 2px solid #e1c186; }
 #objective-list span { color: #c1d4cb; font-size: 12px; }
-#ammo-popup { min-width: 128px; color: #e6f1ed; text-align: right; border-top: 1px solid #91b3b16a; padding-top: 5px; }
+#ammo-popup { color: #e6f1ed; text-align: right; border-top: 1px solid #91b3b14c; padding-top: 5px; }
 #ammo-type { font-size: 10px; letter-spacing:.10em; color:#b2cdc3; }
 .ammo-count { display:flex; align-items:baseline; justify-content:flex-end; gap:7px; font-variant-numeric:tabular-nums; line-height:1; }
 .ammo-count #ammo { font-size:32px; font-weight:750; letter-spacing:.025em; }
@@ -122,17 +122,32 @@
 #ammo-popup[data-low] #ammo { color:#ff9a78; }
 #ammo-popup[data-inspect] { border-color:#f2deb0; }
 
-#backpack-panel { padding: 0; --discard-width: clamp(44px,6vw,84px); background: #101c2096; backdrop-filter: blur(4px); }
-#backpack-panel .bag-window { width: min(850px, 96vw); max-width: none; max-height: 95dvh; padding: clamp(12px,2vw,24px); }
+#backpack-panel {
+  --discard-width: clamp(44px,6vw,84px);
+  --raid-cell: clamp(16px,calc((96vw - 112px) / 29),30px);
+  padding: 0; background: #0c151d3d; backdrop-filter: none;
+}
+#backpack-panel .bag-window {
+  --bag-gutter: clamp(14px,2vw,24px);
+  width: min(850px, 96vw); max-width: none; max-height: 92dvh; padding: 0;
+  color: #eaf4f1; background: linear-gradient(145deg,#162830b8,#101d26a8);
+  backdrop-filter: blur(9px) saturate(.82); border: 1px solid #9abbba66;
+  border-radius: 8px; box-shadow: 0 16px 52px #060d15a0;
+}
 #backpack-panel.has-source .bag-window { width: min(1180px, 96vw); }
-#backpack-panel .bag-columns { display: grid; grid-template-columns: minmax(0,1.24fr) minmax(0,1fr); gap: 18px; }
+#backpack-panel .bag-columns { display: grid; grid-template-columns: minmax(0,1.24fr) minmax(0,1fr); gap: 18px; padding: 16px var(--bag-gutter) 19px; }
 #backpack-panel.has-source .bag-columns { grid-template-columns: minmax(0,1.10fr) minmax(0,1fr) minmax(0,.9fr); }
-#backpack-panel .bag-window header { padding-bottom: 8px; border-color: #82968b4c; }
-#backpack-panel .bag-window h2 { color: #eff1e7; font-size: 21px; margin: 0; }
-#backpack-panel .bag-window h3 { color: #dce6df; margin: 0 0 9px; }
+#backpack-panel .bag-window header {
+  position: sticky; top: 0; z-index: 1;
+  padding: 9px var(--bag-gutter); gap: 14px;
+  border-color: #7faaa768; background: #172931;
+}
+#backpack-panel .bag-window h2 { color: #f0f7f3; font-size: clamp(16px,2vw,21px); margin: 0; }
+#backpack-panel .bag-window h3 { color: #ebf4f1; margin: 0 0 10px; }
+#backpack-panel #bag-close { width: 34px; height: 34px; padding: 0; font-size: 21px; line-height: 1; }
 #backpack-panel .equipment { display: block; grid-column: auto; container-type: inline-size; }
-#backpack-panel .bag-columns > div { min-width: 0; margin-top: 13px; }
-.carry-column, .bag-container { padding-inline: 12px; border-left: 1px solid #82968b40; }
+#backpack-panel .bag-columns > div { min-width: 0; }
+.carry-column, .bag-container { padding-inline: 12px; border-left: 1px solid #a4cac544; }
 .gear-arrangement {
   --gear-slot: clamp(46px, min(19cqw, 11dvh), 76px);
   display: grid; gap: 9px; padding: 0;
@@ -165,7 +180,6 @@
   background: radial-gradient(ellipse at 48% 33%,#3e5a5c,#263b40 68%,#213339);
   border: 1px solid #82968b4a; border-radius: 3px; box-sizing: border-box;
 }
-#backpack-panel:not(.has-source) #carry-grids .section-grid { --cell: clamp(16px,calc((100cqw - 32px)/10),30px); }
 #backpack-panel #bag-size, #backpack-panel #search-status { color: #b2c6bf; }
 .loot-labels { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
 .loot-labels span { padding:1px 5px; border:1px solid #799a967d; border-radius:3px; color:#c9dfd6; font-size:11px; line-height:1.4; }
@@ -174,13 +188,15 @@
 #selected-item .loot-labels { grid-column:2; margin-top:4px; }
 #stash-detail .loot-labels { margin-top:4px; }
 #bag-danger { margin: 0; color: #ffbaaa; font-size: 12px; }
-#bag-feedback { margin: 4px 0 0; color: #d4e2db; }
+#bag-feedback { margin: 0 var(--bag-gutter) 14px; color: #ecf7f0; }
 #bag-feedback:empty, #search-status:empty { display: none; }
 #container-content { container-type: inline-size; padding: 0; color: #c6d4cd; }
-#container-content .section-grid { --cell: clamp(16px, calc(100cqw / var(--columns)), 36px); }
+#backpack-panel #carry-grids .section-grid,
+#backpack-panel #container-content .section-grid { --cell: var(--raid-cell); }
 #container-content .pack-source { display: inline-flex; align-items: center; gap: 8px; }
 .pack-source .item-icon { width: 33px; height: 33px; }
 .bag-cell,.source-cell { background: #223233; border-color: #6f8d834e; }
+#backpack-panel .bag-cell,#backpack-panel .source-cell { background: #0d2028ba; border-color: #8bb2b451; }
 .bag-item, #container-content .source-item.revealed {
   display: block;
   padding: 0;
@@ -215,6 +231,7 @@
 .has-drag #drop-zone { opacity: 1; pointer-events: auto; }
 
 @media(max-width: 920px) {
+  #backpack-panel { --raid-cell: clamp(16px,calc((96vw - 106px) / 21),30px); }
   #overlay .panel { width: min(740px, 92vw); }
   #overlay .operator-card { display: none; }
   #backpack-panel.has-source .bag-columns { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
@@ -222,10 +239,8 @@
   #backpack-panel.has-source #loadout { --gear-slot:clamp(46px,8dvh,58px); width:min(100%,410px); margin-inline:auto; }
   #backpack-panel.has-source .gear-weapon-grid { grid-template-columns:repeat(4,var(--gear-slot)); justify-content:space-between; }
 }
-@media(max-width:920px) and (max-height:700px) {
-  #backpack-panel.has-source #carry-grids .section-grid { --cell: min(27px,calc((100cqw - 32px)/10)); }
-}
 @media(max-width: 610px) {
+  #backpack-panel { --raid-cell: clamp(16px,calc((96vw - 34px) / 10),30px); }
   #overlay .panel { width: 100%; }
   #prepare-pane { grid-template-columns: 1fr; gap: 8px; }
   #market-stock.trade-grid,.trade-grid,#setting-options,#bindings { grid-template-columns: 1fr; }
