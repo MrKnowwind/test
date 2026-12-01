@@ -53,7 +53,7 @@ export const harborInteractions:readonly MapInteraction[]=[
   loot('ship-dining','餐厅服务台','manual',[-225,1.77,-67]),
   ...westGuestCabins.map(({nightstand:[x,z]},i)=>loot('ship-cabin-'+['d','e'][i],
     ['家庭客房储物箱','双床客房旅行包'][i],(['sealbag','manual'] as const)[i],[x,1.46,z])),
-  loot('ship-theater','影音厅设备柜','terminal',[-225,1.77,-16]),
+  loot('ship-theater','影音厅设备柜','terminal',[-212.55,1.77,-7.2]),
   loot('ship-laundry','洗衣房物料柜','salvage',[-225,1.77,7]),
   loot('ship-crew','船员休息区储物柜','manual',[-225,1.77,25]),
   loot('ship-bulk-storage','物料库备件箱','salvage',[-225,1.77,37]),

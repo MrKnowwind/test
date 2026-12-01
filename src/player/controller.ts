@@ -6,6 +6,7 @@ const radius = .36;
 const standingHeight = 1.8;
 const crouchingHeight = 1.12;
 const sensitivity = .0022;
+const climbInputWindow = .20;
 export const movement = {
   walk: 4.5, sprint: 7.5, acceleration: 44, braking: 48, airControl: 8,
   slideBoost: 2.4, slideDrag: 7.2, slideEnd: 3.3,
@@ -20,20 +21,21 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
   let holdConsumed = false, usesHold = false;
   let slide: { x: number; z: number; speed: number } | undefined;
   let climb: { from: Vec3; ledge: Ledge; elapsed: number; duration:number; vault:boolean } | undefined;
+  let climbInput = 0;
   let velocityX = 0, velocityZ = 0, groundSpeed = 0, sprinting = false;
   let stepPhase = 0, eyeOffset = 0, roll = 0, landing = 0;
   const forwardRay = new Vector3();
 
-  function syncCamera() {
+  function syncCamera(motion = 1) {
     camera.position.set(feet[0], feet[1] + eyeHeight + eyeOffset, feet[2]);
     let viewPitch = pitch + recoil;
     if (climb) {
       const t = climb.elapsed / climb.duration, hand = climb.ledge.left;
       const dy = hand[1] - camera.position.y;
       const distance = Math.hypot(hand[0]-feet[0], hand[2]-feet[2]);
-      const focus = MathUtils.clamp(Math.atan2(dy,distance)+.19, pitch-.52, pitch);
-      const brace = MathUtils.smoothstep(t,0,.23) * (1-MathUtils.smoothstep(t,.67,1));
-      viewPitch = MathUtils.lerp(viewPitch,focus,brace);
+      const focus = MathUtils.clamp(Math.atan2(dy,distance)+.19, pitch-.25, pitch);
+      const brace = MathUtils.smoothstep(t,0,.18) * (1-MathUtils.smoothstep(t,.45,.86));
+      viewPitch = MathUtils.lerp(viewPitch,focus,brace * motion);
     }
     camera.rotation.set(viewPitch, yaw, roll, 'YXZ');
     camera.updateMatrixWorld(true);
@@ -45,6 +47,7 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
   }
   function interrupt() {
     climb = slide = undefined;
+    climbInput = 0;
     velocityX = velocityZ = groundSpeed = 0;
     sprinting = false;
     sprintTime = 0;
@@ -144,20 +147,28 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
           (-Math.sin(yaw)*strafe + direction[2]*forward)*travel, radius, height);
         verticalSpeed = 0;
       } else if (world.moveBody && world.groundHeight) {
-        if (input.jumpPressed && !climb && !slide && !launchedFromSlide && !crouched) {
+        climbInput = onGround || crouched || slide ? 0 : Math.max(0, climbInput - dt);
+        if (!onGround && input.jumpPressed && !climb && !crouched && !slide) climbInput = climbInputWindow;
+        if (!climb && !slide && !launchedFromSlide && !crouched && (input.jumpPressed || climbInput > 0)) {
           const ledge = world.climbLedge?.(feet, direction, radius, standingHeight, onGround);
-          if (ledge) climb = { from: feet, ledge, elapsed: 0, duration:onGround?.48:.67, vault:onGround };
+          if (ledge) {
+            climb = { from: feet, ledge, elapsed: 0, duration: onGround ? .42 : .55, vault: onGround };
+            climbInput = 0;
+          }
           else if (onGround) verticalSpeed = movement.jumpSpeed;
         }
         if (climb) {
           velocityX = velocityZ = 0;
           climb.elapsed += dt;
           const t = Math.min(1, climb.elapsed / climb.duration);
-          const lift = MathUtils.smoothstep(t, .32, .77), reach = MathUtils.smoothstep(t, .68, 1);
+          const lift = MathUtils.smoothstep(t, .17, .55);
+          const reach = MathUtils.smoothstep(t, .55, .86);
+          const settle = MathUtils.smoothstep(t, .86, 1);
           const to = climb.ledge.landing, start = climb.from;
           const crossingHeight = climb.ledge.crossingHeight ?? to[1] + .04;
+          const y = MathUtils.lerp(MathUtils.lerp(start[1], crossingHeight, lift), to[1], settle);
           feet = world.moveBody(feet, MathUtils.lerp(start[0], to[0], reach)-feet[0],
-            MathUtils.lerp(start[1], crossingHeight, lift)-feet[1], MathUtils.lerp(start[2], to[2], reach)-feet[2], radius,height);
+            y-feet[1], MathUtils.lerp(start[2], to[2], reach)-feet[2], radius,height);
           verticalSpeed = 0;
           if (t === 1) climb = undefined;
         } else {
@@ -189,7 +200,8 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
       groundSpeed = dt > 0 ? travel / dt : 0;
       sprintTime = wantsSprint && nowGrounded && !crouched && groundSpeed > 2 ? Math.min(.2,sprintTime+dt) : 0;
       sprinting = wantsSprint && nowGrounded && !crouched && groundSpeed > movement.walk;
-      eyeHeight = MathUtils.damp(eyeHeight, slide ? .78 : crouched ? .98 : climb ? 1.16 : 1.65, 14, dt);
+      const brace = climb ? Math.sin(Math.PI * climb.elapsed / climb.duration) * .23 * motion : 0;
+      eyeHeight = MathUtils.damp(eyeHeight, slide ? .78 : crouched ? .98 : 1.65 - brace, 14, dt);
       landing = Math.max(landing * Math.exp(-12 * dt), nowGrounded ? MathUtils.clamp(impactSpeed / 8, 0, 1) : 0);
       const stepping = nowGrounded && !slide && !climb && !creative?.flight;
       if (stepping) {
@@ -203,7 +215,7 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
         const ceiling = world.blockedDistance([feet[0],feet[1]+.1,feet[2]], [0,1,0], eyeHeight);
         if (ceiling !== null) eyeHeight = Math.min(eyeHeight, Math.max(.3, ceiling+.065));
       }
-      syncCamera();
+      syncCamera(motion);
       return travel > .0001;
     },
     setAim(dt: number, aiming: boolean, baseFov = 62, motion = 1) {

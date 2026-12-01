@@ -164,55 +164,70 @@ export function createWorldQueries(solids: readonly Solid[]): WorldQueries {
     return at;
   }
   function climbLedge(from: Vec3, forward: Vec3, radius: number, height: number, grounded = false): Ledge | null {
-      let nearest = grounded ? radius+.38 : 1.15;
-      let ledge: Solid | undefined;
-      for (const solid of nearby(from[0],from[2],nearest)) {
-        const rise=solid.max[1]-from[1];
-        if (solid.landFloor || solid.slope || rise < .35 || rise > (grounded ? height*.65 : 1.85)) continue;
-        const origin: Vec3 = [from[0],solid.max[1]-.06,from[2]];
-        const hit = rayHit(solid, origin, forward, nearest);
-        if (hit !== null && hit > .01) { nearest = hit; ledge = solid; }
-      }
-      if (!ledge) return null;
-      const front:Vec3=[from[0],from[1]+.28,from[2]];
-      if(nearby(from[0],from[2],nearest).some(s=>s!==ledge && rayHit(s,front,forward,nearest-.04)!==null))return null;
-      const crossingHeight = ledge.max[1] + .04;
-      const atDistance = (distance: number, y: number): Vec3 =>
-        [from[0] + forward[0] * distance, y, from[2] + forward[2] * distance];
-      const reach = nearest + radius + .2;
+    const reach = grounded ? radius + .38 : 1.15;
+    const maxRise = grounded ? height * .65 : 1.85;
+    const local = nearby(from[0], from[2], reach);
+    const atDistance = (distance: number, y: number): Vec3 =>
+      [from[0] + forward[0] * distance, y, from[2] + forward[2] * distance];
+    const candidates: { solid: Solid; distance: number; edgeY: number }[] = [];
+    for (const solid of local) {
+      if (solid.landFloor) continue;
+      // Probe the face in the solid's local height coordinates. A grade's
+      // top at the contacted edge can be metres above its local max Y.
+      const sampleY = solid.slope ? slopeHeight(solid.slope, from[0], from[2]) + solid.max[1] : solid.max[1];
+      const probe = atDistance(0, sampleY - Math.min(.06, (solid.max[1] - solid.min[1]) / 2));
+      const ray: Vec3 = [forward[0], solid.slope ? forward[solid.slope.axis] * solid.slope.gradient : 0, forward[2]];
+      const distance = rayHit(solid, probe, ray, reach);
+      if (distance === null || distance <= .01) continue;
+      const edge = atDistance(distance, 0);
+      const edgeY = supportHeight(solid, edge[0], edge[2]);
+      const rise = edgeY - from[1];
+      if (rise >= .35 && rise <= maxRise) candidates.push({ solid, distance, edgeY });
+    }
+    candidates.sort((a, b) => a.distance - b.distance || b.edgeY - a.edgeY);
+
+    const front: Vec3 = [from[0], from[1] + .28, from[2]];
+    for (const { solid, distance, edgeY } of candidates) {
+      if (distance > .04 && local.some(s => s !== solid && rayHit(s, front, forward, distance - .04) !== null)) continue;
+      const over = distance + radius + .2;
+      let crossingHeight = edgeY + .04;
       let target: Vec3 | undefined;
-      if (ledge.vaultAcross) {
-        // Clear the full thickness and the capsule before looking for a deck below the rail.
+      if (solid.vaultAcross) {
+        // Clear the full thickness of the rail and look for its actual deck.
         for (let extra = 0; extra <= .8; extra += .1) {
-          const over = atDistance(reach + extra, crossingHeight);
-          const support = groundHeight(over, radius);
-          if (support === null || Math.abs(support - ledge.min[1]) > .015) continue;
-          const landing: Vec3 = [over[0], support, over[2]];
+          const above = atDistance(over + extra, crossingHeight);
+          const support = groundHeight(above, radius);
+          if (support === null || Math.abs(support - solid.min[1]) > .015) continue;
+          const landing = atDistance(over + extra, support);
           if (blocked(landing, radius, height)) continue;
-          if (Math.abs(moveBody(over, 0, support - crossingHeight, 0, radius, height)[1] - support) > .01) continue;
           target = landing;
           break;
         }
       } else {
-        target = atDistance(reach, ledge.max[1]);
-        if (blocked(target, radius, height) || groundHeight(target, radius) !== target[1]) return null;
+        const [x, , z] = atDistance(over, edgeY);
+        if (x < solid.min[0] || x > solid.max[0] || z < solid.min[2] || z > solid.max[2]) continue;
+        const top = supportHeight(solid, x, z);
+        const support = groundHeight([x, top, z], radius);
+        if (support === null || Math.abs(support - top) > .001 || support - from[1] > maxRise) continue;
+        target = [x, support, z];
+        crossingHeight = Math.max(crossingHeight, support + .04);
       }
-      if (!target) return null;
-      const above: Vec3 = [from[0], crossingHeight, from[2]];
-      const raised = moveBody(from, 0, above[1] - from[1], 0, radius, height);
-      if (Math.abs(raised[1] - above[1]) > .01) return null;
+      if (!target || blocked(target, radius, height)) continue;
+      const raised = moveBody(from, 0, crossingHeight - from[1], 0, radius, height);
+      if (Math.abs(raised[1] - crossingHeight) > .01) continue;
       const across = moveBody(raised, target[0] - raised[0], 0, target[2] - raised[2], radius, height);
-      if (Math.hypot(across[0] - target[0], across[2] - target[2]) > .01) return null;
-      const faceX = from[0] + forward[0] * nearest;
-      const faceZ = from[2] + forward[2] * nearest;
-      const edge = ledge;
-      const grip = (side: number): Vec3 => [
-        Math.max(edge.min[0], Math.min(edge.max[0], faceX - side * forward[2] * .19 + forward[0] * .035)),
-        edge.max[1] + .025,
-        Math.max(edge.min[2], Math.min(edge.max[2], faceZ + side * forward[0] * .19 + forward[2] * .035)),
-      ];
-      return { landing: target, left: grip(-1), right: grip(1),
-        crossingHeight: ledge.vaultAcross ? crossingHeight : undefined };
+      if (Math.hypot(across[0] - target[0], across[2] - target[2]) > .01) continue;
+      const landed = moveBody(across, 0, target[1] - across[1], 0, radius, height);
+      if (Math.abs(landed[1] - target[1]) > .01) continue;
+      const [faceX, , faceZ] = atDistance(distance + .035, edgeY);
+      const grip = (side: number): Vec3 => {
+        const x = Math.max(solid.min[0], Math.min(solid.max[0], faceX - side * forward[2] * .19));
+        const z = Math.max(solid.min[2], Math.min(solid.max[2], faceZ + side * forward[0] * .19));
+        return [x, supportHeight(solid, x, z) + .025, z];
+      };
+      return { landing: target, left: grip(-1), right: grip(1), crossingHeight };
+    }
+    return null;
   }
   return {
     groundHeight, moveBody, climbLedge,

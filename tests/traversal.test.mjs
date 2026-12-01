@@ -39,6 +39,21 @@ test('a second jump at a reachable edge climbs onto its real top and walking off
   assert.equal(p.feet[1], 0);
 });
 
+test('an early second Space is buffered until a nearby ledge enters reach', () => {
+  const container = createWorldQueries([{ min: [-1, 0, -2], max: [1, 2.59, 0] }]);
+  for (const hz of [30, 60, 120]) {
+    const actor = player(container);
+    const dt = 1 / hz;
+    actor.move(dt, { ...input, jumpPressed: true }, false);
+    actor.move(dt, input, false);
+    actor.move(dt, { ...input, jumpPressed: true }, false);
+    for (let i = 0; i < hz * .9; i++) actor.move(dt, input, false);
+    assert.ok(actor.grounded && !actor.climbing, hz);
+    assert.ok(Math.abs(actor.feet[1] - 2.59) < .001, hz);
+    assert.ok(actor.feet[2] < -.4, hz);
+  }
+});
+
 test('one grounded Space vaults a waist-high obstacle only when it is close',()=>{
   const low=createWorldQueries([{min:[-1,0,-2],max:[1,1.08,0]}]);
   const near=player(low),far=player(low,[0,0,1.2]);

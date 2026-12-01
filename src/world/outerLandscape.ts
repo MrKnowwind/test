@@ -3,6 +3,7 @@ import { box, cylinder, mesh } from './detail/geometry.ts';
 import { enamel, type Materials } from './detail/materialLibrary.ts';
 import { landOutline, isLandAt } from './landPlan.ts';
 import { terrainHeight } from './terrainPlan.ts';
+import { addOuterRail } from './railGuideway.ts';
 
 const distanceBands=[0,10,25,48,78,120,180,260,370];
 
@@ -44,6 +45,7 @@ export function addOuterLandscape(root:THREE.Group,m:Materials){
   terrain.updateMatrixWorld(true);
   const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);
   function height(x:number,z:number){ray.set(new THREE.Vector3(x,150,z),down);return ray.intersectObject(terrain,false)[0]?.point.y;}
+  addOuterRail(landscape,m,height);
   const asphalt=enamel(0x617585),line=enamel(0xb9c9cc);
   function road(x:number,z:number,dx:number,dz:number,length=100){
     const width=4.5,positions:number[]=[],idx:number[]=[];
@@ -70,7 +72,7 @@ export function addOuterLandscape(root:THREE.Group,m:Materials){
     if(variant%3===0)box(landscape,roof,w*.35,1.9,d*.44,x+.22*w,base+h+1.1,z,.08);
     for(let y=2.4;y<h-1;y+=3.1){for(const side of [-1,1])box(landscape,window,w*.72,.64,.055,x,base+y,z+side*(d/2+.035));}
   }
-  const buildings:readonly [number,number,number,number,number][]=[[-138,-247,19,15,8],[-92,-256,21,14,14],[-45,-251,25,15,10],[-8,-276,19,16,16],[68,-262,28,14,12],[119,-251,23,17,11],[201,-269,28,20,12],[260,-160,23,17,14],[270,-68,35,23,10],[258,20,22,14,15],[295,61,31,23,8],[264,150,24,16,11],[-130,215,18,13,6],[-77,211,24,15,8],[-22,231,17,12,12],[59,215,23,12,8],[121,236,21,17,12],[201,222,22,15,8]];
+  const buildings:readonly [number,number,number,number,number][]=[[-138,-247,19,15,8],[-92,-256,21,14,14],[-45,-251,25,15,10],[-17,-276,19,16,16],[68,-262,28,14,12],[119,-251,23,17,11],[201,-269,28,20,12],[260,-160,23,17,14],[270,-68,35,23,10],[258,20,22,14,15],[295,61,31,23,8],[264,150,24,16,11],[-130,215,18,13,6],[-77,211,24,15,8],[-22,231,17,12,12],[59,215,23,12,8],[121,236,21,17,12],[201,222,22,15,8]];
   buildings.forEach(([x,z,w,d,h],i)=>building(x,z,w,d,h,i));
   const green=enamel(0x647d69),bark=enamel(0x6d716a),crown=new THREE.ConeGeometry(1,1,7);
   for(let i=0;i<90;i++){

@@ -462,6 +462,16 @@ test('districts retain alternate approaches from the opposite side of the road n
  walk([-65,0,-196],[[36,-196],[36,-174],[40.5,-174],[40.5,-152]]);
 });
 
+test('the elevated guideway extends through both map boundaries before meeting the hills',()=>{
+  map.scene.updateMatrixWorld(true);
+  for(const z of [-285,-276,-221,-219,-120,20,155,179,181,235])for(const x of [.1,3.9]) {
+    const ray=new Raycaster(new Vector3(x,28,z),new Vector3(0,-1,0),0,18);
+    const hit=ray.intersectObject(map.scene,true)[0];
+    assert.ok(hit && Math.abs(hit.point.y-11.356)<.003,`rail at ${x}, ${z}`);
+  }
+  for(const z of [-221,181])assert.equal(map.groundHeight([3.9,11.356,z],radius),null);
+});
+
 test('lab threshold has no rendered panel in the traversable opening at eye height', async()=>{
   const {Raycaster,Vector3}=await import('three');
   map.scene.updateMatrixWorld(true);
@@ -636,6 +646,26 @@ test('the archive second floor has two searchable rooms and an internal round tr
   assert.notEqual(archiveFloor([207,archiveUpperY,-150.2]),'2F');
   const ceiling=map.blockedDistance([190.35,archivePad.height+1.65,-151.52],[0,1,0],3);
   assert.ok(ceiling>1&&ceiling<1.6,'the upper loot is separated from the lower room by the deck');
+});
+
+test('the raised cold-chain approach can be climbed from the side onto its true grade', () => {
+  for (const z of [9.4, 10.1, 11.6, 12.9, 13.4, 14.25, 15, 16.25]) {
+    const ledge = map.climbLedge([25.57, .95, z], [1, 0, 0], radius, height);
+    assert.ok(ledge, `roadside retaining edge after a jump at z=${z}`);
+    assert.ok(ledge.landing[0] > 26.36);
+    assert.ok(Math.abs(ledge.landing[1] - terrainHeight(ledge.landing[0], ledge.landing[2])) < .001);
+  }
+  assert.equal(map.climbLedge([25.57, .95, 35], [1, 0, 0], radius, height), null);
+});
+
+test('open container side walls lead to the real roof when the roof is clear', () => {
+  for (const x of [-144.7, -141.3]) {
+    const ledge = map.climbLedge([x, .15, 15], [x < -143 ? 1 : -1, 0, 0], radius, height);
+    assert.ok(ledge, 'a side panel and the adjacent roof share an accessible top edge');
+    assert.ok(Math.abs(ledge.landing[1] - 1.79) < .001);
+  }
+  assert.equal(map.climbLedge([-144.7, .15, -10], [1, 0, 0], radius, height), null,
+    'the bottom of a directly stacked pair has no roof clearance');
 });
 
 test('the archive staircase glass rail can be grabbed and crossed onto the second floor', () => {

@@ -15,6 +15,14 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   const carpet=finish(0x567b78,'carpet'),coral=finish(0xb76858,'fabric'),linen=finish(0xf3eadb,'fabric');
   const deck=finish(0xb9a78b,'deck'),safety=enamel(0xeabe72),light=emissive(0xe5f9e2,.7),readingLight=emissive(0xffe0a5,.48);
   const ceiling=finish(0xdfe1d3,'ceiling');
+  const oak=finish(0x806049,'wood'), brass=finish(0xc9a376,'metal');
+  const upholstery=finish(0x2d716e,'fabric'), aisle=finish(0x395765,'carpet');
+  const serviceTile=finish(0x8caca7,'tile'), stone=finish(0xc4b8a5,'tile');
+  const parquet=finish(0xa58264,'wood',.84);
+  const blackGlass=finish(0x2b475c,'panel'), screen=emissive(0x527c8c,.28);
+  const windowGlass=new THREE.MeshStandardMaterial({
+    color:0xa7dfdc, transparent:true, opacity:.21, depthWrite:false, roughness:.23, side:THREE.DoubleSide,
+  });
   const cabinPanels=[finish(0x739d96,'panel'),finish(0x678e89,'panel'),finish(0xb58f77,'panel')];
   const cabinFloors=[finish(0x718d85,'carpet'),finish(0x657f89,'carpet'),finish(0x9b8688,'carpet')];
   const railPosts=new Set<string>();
@@ -28,6 +36,24 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   }
   const wallX=(x:number,z1:number,z2:number,base:number,h:number,mat=white)=>{if(z2-z1>.01)solid(x,base+h/2,(z1+z2)/2,.18,h,z2-z1,mat);};
   const wallZ=(z:number,x1:number,x2:number,base:number,h:number,mat=white)=>{if(x2-x1>.01)solid((x1+x2)/2,base+h/2,z,x2-x1,h,.18,mat);};
+  function windowWall(x:number,a:number,c:number,y:number,h:number,centers:readonly number[],width=2.25) {
+    const sill=1.24, head=Math.min(h-.32,2.52);
+    let cursor=a;
+    for(const z of centers) {
+      const start=z-width/2,end=z+width/2;
+      wallX(x,cursor,start,y,h);
+      wallX(x,start,end,y,sill);
+      wallX(x,start,end,y+head,h-head);
+      solids.push({min:[x-.045,y+sill,start],max:[x+.045,y+head,end]});
+      const pane=mesh(group,new THREE.PlaneGeometry(width,head-sill),windowGlass,x,y+(sill+head)/2,z);
+      pane.rotation.y=Math.PI/2;
+      for(const level of [sill,head])b(x,y+level,z,.26,.09,width+.13,navy,.018);
+      for(const offset of [-width/2,0,width/2])b(x,y+(sill+head)/2,z+offset,.22,head-sill,.07,navy,.012);
+      b(x+.047,y+sill+.065,z,.022,.020,width-.16,brass);
+      cursor=end;
+    }
+    wallX(x,cursor,c,y,h);
+  }
   function openingX(x:number,z1:number,z2:number,base:number,h:number,doors:readonly number[],width=1.8,mat=white){let cursor=z1;for(const door of doors){wallX(x,cursor,door-width/2,base,h,mat);solid(x,base+2.35+(h-2.35)/2,door,.18,h-2.35,width,mat);for(const dz of [-width/2,width/2])b(x,base+1.15,door+dz,.24,2.3,.11,teal);cursor=door+width/2;}wallX(x,cursor,z2,base,h,mat);}
   function openingZ(z:number,x1:number,x2:number,base:number,h:number,door:number,width=2.6,mat=white){wallZ(z,x1,door-width/2,base,h,mat);wallZ(z,door+width/2,x2,base,h,mat);solid(door,base+2.35+(h-2.35)/2,z,width,h-2.35,.18,mat);for(const dx of [-width/2,width/2])b(door+dx,base+1.15,z,.12,2.3,.24,teal);}
   function rail(x1:number,z1:number,x2:number,z2:number,y:number,vaultAcross?:true) {
@@ -48,10 +74,63 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     const x=(x1+x2)/2,z=(z1+z2)/2,hx=Math.max(.09,Math.abs(x2-x1))/2,hz=Math.max(.09,Math.abs(z2-z1))/2;
     solids.push({min:[x-hx,y,z-hz],max:[x+hx,y+1.06,z+hz],vaultAcross});
   }
-  function bench(x:number,y:number,z:number,w=2.0,d=.65,back=true){solid(x,y+.38,z,w,.40,d,navy,.035);b(x,y+.62,z,w+.04,.15,d+.02,carpet,.045);if(back)solid(x,y+.86,z-d*.43,w,.58,.16,teal,.025);}
+  function seat(x:number,y:number,z:number,w:number,d:number,facing=1,mat=upholstery,back=true) {
+    contactShade(group,x,y+.034,z,w+.32,d+.31);
+    solid(x,y+.28,z,w,.49,d,oak,.035);
+    const cushions=Math.max(1,Math.round(w/.81));
+    const span=w/cushions;
+    for(let i=0;i<cushions;i++) {
+      const sx=x-w/2+(i+.5)*span;
+      b(sx,y+.51,z,span-.025,.14,d-.055,mat,.05);
+      if(back)b(sx,y+.80,z-facing*d*.36,span-.032,.53,.15,mat,.055);
+    }
+    if(back) {
+      solid(x,y+.77,z-facing*d*.44,w,.55,.14,oak,.035);
+      for(const side of [-1,1])b(x+side*(w/2-.09),y+.64,z,.18,.22,d*.92,oak,.04);
+    }
+    b(x,y+.11,z+facing*(d/2+.008),w-.22,.056,.032,brass,.01);
+  }
+  function bench(x:number,y:number,z:number,w=2.0,d=.65,back=true){seat(x,y,z,w,d,1,upholstery,back);}
   function table(x:number,y:number,z:number,w:number,d:number){solid(x,y+.84,z,w,.14,d,wood,.045);for(const dx of [-w*.37,w*.37])for(const dz of [-d*.34,d*.34])solid(x+dx,y+.39,z+dz,.13,.78,.13,navy,.015);}
   function theaterRow(x:number,y:number,z:number){for(let i=-2;i<=2;i++){const zz=z+i*.93;solid(x,y+.29,zz,.77,.58,.82,navy,.05);b(x,y+.62,zz,.73,.16,.79,coral,.055);solid(x+.38,y+.86,zz,.18,.64,.81,coral,.045);b(x,y+.75,zz+.39,.65,.10,.10,navy,.02);}}
-  function counter(x:number,y:number,z:number,w=1.8,d=.75){solid(x,y+.48,z,w,.96,d,navy,.035);b(x,y+.98,z,w+.10,.045,d+.09,wood,.02);for(let i=0;i<3;i++)b(x+(i-1)*w*.27,y+.49,z+d/2+.008,w*.23,.45,.026,teal,.02);}
+  function counter(x:number,y:number,z:number,w=1.8,d=.75){
+    contactShade(group,x,y+.034,z,w+.34,d+.32);
+    solid(x,y+.48,z,w,.96,d,oak,.035);
+    solid(x,y+.981,z,w+.10,.051,d+.09,stone,.023);
+    const panels=Math.max(2,Math.round(w/.68));
+    for(let i=0;i<panels;i++) {
+      const sx=x+(i-(panels-1)/2)*w/panels;
+      for(const side of [-1,1])b(sx,y+.49,z+side*(d/2+.004),w/panels-.04,.60,.024,wood,.011);
+    }
+    for(const side of [-1,1])b(x,y+.81,z+side*(d/2+.019),w-.10,.024,.021,brass,.006);
+  }
+  function planter(x:number,y:number,z:number,w=1.05,d=.55) {
+    solid(x,y+.29,z,w,.58,d,navy,.045);
+    b(x,y+.54,z,w+.06,.12,d+.055,brass,.021);
+    b(x,y+.606,z,w-.10,.018,d-.08,oak);
+    for(let i=0;i<7;i++) {
+      const px=x+(i/6-.5)*(w-.25), pz=z+Math.sin(i*2.85)*d*.23;
+      const leaf=mesh(group,new THREE.IcosahedronGeometry(1,0),i%2?upholstery:teal,px,y+.78+(i%3)*.11,pz);
+      leaf.scale.set(.18,.27+(i%3)*.05,.14);
+      leaf.rotation.z=(i-3)*.21;
+    }
+  }
+  function console(x:number,y:number,z:number) {
+    b(x,y+.035,z,.45,.055,.32,navy,.025);
+    b(x,y+.25,z-.09,.52,.32,.065,navy,.027);
+    b(x,y+.252,z-.052,.44,.24,.012,screen,.006);
+    b(x,y+.074,z+.1,.31,.024,.12,blackGlass,.009);
+  }
+  function ceilingBay(x:number,y:number,z:number,w:number,d:number,color=0xffe4bc) {
+    b(x,y,z,w,.092,d,ceiling,.038);
+    for(const side of [-1,1]) {
+      const xx=x+side*(w*.5-.22);
+      b(xx,y-.052,z,.17,.063,d-.20,navy,.024);
+      b(xx,y-.088,z,.08,.023,d-.33,light,.009);
+    }
+    const fixture=new THREE.PointLight(color,23,8.5,1.8);
+    fixture.position.set(x,y-.29,z);group.add(fixture);
+  }
   function bed(x:number,y:number,z:number,mat=carpet,width=1.35) {
     contactShade(group,x,y+.030,z,width+.55,2.53);
     solid(x,y+.235,z,width,.47,2.10,wood,.035);
@@ -111,21 +190,53 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     for(const dz of [-1.53,1.53]){const a=new THREE.Vector3(g.minX,base+1.03,g.z+dz),c=new THREE.Vector3(g.maxX,1.03,g.z+dz);strut(group,teal,a,c,.09);strut(group,m.zinc,a.clone().add(new THREE.Vector3(0,-.48,0)),c.clone().add(new THREE.Vector3(0,-.48,0)),.065);for(let x=g.minX;x<=g.maxX;x+=1.8){const y=(x-g.maxX)*slope;b(x,y+.49,g.z+dz,.075,.98,.075,m.zinc);}solids.push({min:[g.minX,.0,g.z+dz-.045],max:[g.maxX,base+1.05,g.z+dz+.045]});}
   }
   // Cabin outer walls, with uninterrupted east-side walking passage and two openings.
-  wallX(x1,z1,z2,base,H,white);openingX(x2,z1,z2,base,H,[-48,0],3.0,white);wallZ(z1,x1,x2,base,H);wallZ(z2,x1,x2,base,H);
-  for(const x of [x1,x2])for(let z=z1+4;z<z2-3;z+=3.6){if(x===x2&&[-48,0].some(g=>Math.abs(z-g)<2.6))continue;b(x+(x===x1?-.105:.105),base+1.95,z,.025,.68,2.0,blue,.01);b(x+(x===x1?-.125:.125),base+2.06,z,.014,.29,1.78,glass);}
+  windowWall(x1,z1,z2,base,H,[-88,-81,-71,-66,-62,-56,-50,-45.6,-39,-34,-29,2,9,14,20,26,34,39]);
+  for(const [a,c] of [[z1,-49.5],[-46.5,-1.5],[1.5,z2]]) {
+    const centers:number[]=[];
+    for(let z=a+3.2;z<c-2;z+=5.2)centers.push(z);
+    windowWall(x2,a,c,base,H,centers,2.55);
+  }
+  for(const z of [-48,0])openingX(x2,z-1.5,z+1.5,base,H,[z],3.0);
+  wallZ(z1,x1,x2,base,H);wallZ(z2,x1,x2,base,H);
   for(const [a,c] of [[z1,-49.5],[-46.5,-1.5],[1.5,z2]])b(x2+.09,base+.34,(a+c)/2,.08,.20,c-a,teal);
   b(x1-.09,base+.34,(z1+z2)/2,.08,.20,z2-z1,teal);
-  // Interior wall finish follows the exterior porthole rhythm. Low rails,
-  // framed glazed panels and colored room bands distinguish the passenger deck.
+  // The promenade has a continuous wainscot beneath its ocean-facing windows.
   b(x1+.105,base+.46,(z1+z2)/2,.045,.88,z2-z1,teal);b(x1+.14,base+.92,(z1+z2)/2,.12,.065,z2-z1,wood);
-  for(let z=z1+4;z<z2-3;z+=3.6){b(x1+.12,base+1.95,z,.055,.82,2.14,navy,.045);b(x1+.16,base+1.96,z,.027,.65,1.91,blue,.025);b(x1+.181,base+2.11,z,.016,.20,1.76,glass,.02);}
   for(const [a,c] of [[z1,-50],[-46,-2],[2,z2]]){b(x2-.11,base+.44,(a+c)/2,.04,.84,c-a,teal);b(x2-.15,base+.88,(a+c)/2,.12,.06,c-a,wood);}
+  for(const [x,a,c,w] of [[-188.1,-71,39,2.15],[-208.5,-90,40,2.50]]) {
+    const z=(a+c)/2;
+    b(x,base+.019,z,w,.020,c-a,aisle);
+    for(const side of [-1,1])b(x+side*(w/2-.13),base+.031,z,.035,.009,c-a-.25,brass);
+    for(let bay=a+3;bay<c-2;bay+=7.2)ceilingBay(x,upper-.29,bay,w+.25,3.5,0xcdf5ed);
+  }
   // Physical divider wall faces the long passage. All room entries align to this corridor.
   const partition=-190.7,oldWest=-206;openingX(partition,-69,-14,base,H,[-61,-50,-42,-34,-22],2.05,white);
   openingX(oldWest,-69,-14,base,H,[-61,-22],2.2,white);
   for(const z of [-69,-54,-46,-38,-30,-14])wallZ(z,oldWest,partition,base,H,white);
   // Reception, three distinct cabins, and a shared lounge.
-  counter(-202,base,-62,3.5,.82);bench(-201,base,-66,3.2);b(-197.4,base+.02,-59,5,.025,6,carpet);
+  counter(-202,base,-62,3.5,.82);
+  console(-203.25,base+1.01,-62.04);
+  seat(-199.4,base,-67.9,4.15,.92,1,upholstery);
+  seat(-197,base,-56.3,3.4,.92,-1,blue);
+  table(-199.5,base,-65.7,1.65,.79);
+  seat(-193.3,base,-65.1,2.4,.81,1,coral);
+  table(-193.35,base,-63.8,1.1,.63);
+  planter(-195.1,base,-67.85,1.1,.75);
+  planter(-204.9,base,-55.1,.65,.69);
+  b(-197.85,base+.024,-61.25,10.9,.028,11.2,aisle);
+  for(const x of [-201.1,-196.3])ceilingBay(x,upper-.29,-61.4,3.05,7.7);
+  b(-198.15,base+1.08,-68.875,13.6,2.01,.06,oak);
+  for(const x of [-203,-200.6,-198.2,-195.8,-193.4]) {
+    b(x,base+1.77,-68.831,1.8,1.25,.032,navy,.03);
+    b(x,base+1.78,-68.803,1.54,1.03,.024,teal,.021);
+    b(x,base+1.73,-68.781,1.31,.12,.018,brass,.009);
+  }
+  for(const x of [-204,-199.2,-194.6]){
+    b(x,base+.46,-54.13,3.5,.85,.044,oak);
+    b(x,base+.905,-54.155,3.55,.055,.075,brass,.01);
+    b(x,base+1.87,-54.136,.10,.54,.091,navy,.026);
+    b(x,base+1.88,-54.189,.063,.43,.025,readingLight,.011);
+  }
   for(const [i,{z,headWall,nightstand:[nx,nz]}] of eastCabins.entries()){
     b(-198.35,base+.012,z+1,14.7,.020,7.54,cabinFloors[i]);
     b(-198.35,upper-.243,z+1,14.6,.045,7.5,ceiling);
@@ -143,9 +254,19 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     b(-198.8,base+.027,z+.38,2.26,.009,2.25,carpet);
     lamp(-198.5,upper-.28,z+.3,0xffe5b9);
   }
-  counter(-203,base,-24,2.8,.8);bench(-202,base,-27,3.8);bench(-196,base,-16,3.2);for(const z of [-20,-25]){solid(-197,base+.46,z,1.35,.92,.90,wood,.07);bench(-198.8,base,z,.65,1.25,false);bench(-195.2,base,z,.65,1.25,false);}b(-198.5,base+.018,-22,7.5,.023,12,carpet);
+  counter(-203,base,-24,2.8,.8);
+  seat(-201.5,base,-27.95,3.8,.90,1,coral);
+  seat(-198.5,base,-15.05,4.10,.90,-1,upholstery);
+  for(const z of [-25.3,-18.55]){
+    table(-195.25,base,z,1.32,1.04);
+    seat(-195.25,base,z-1.23,1.74,.75,1,upholstery);
+    seat(-195.25,base,z+1.23,1.74,.75,-1,upholstery);
+  }
+  table(-201.5,base,-26.4,1.4,.67);
+  planter(-204.9,base,-15.1,1.05,.70);
+  b(-198.3,base+.025,-22,13.7,.028,13.6,carpet);
   for(const z of [-29.87,-14.13]){b(-198.2,base+.52,z,15.1,.96,.035,teal);b(-198.2,base+1.01,z,15.1,.06,.11,wood);}
-  for(const z of [-26,-21,-16])b(-198,upper-.23,z,10.2,.065,.13,teal);
+  for(const z of [-25.9,-18.15])ceilingBay(-198,upper-.31,z,9.7,3.45);
   // Medical and luggage service rooms are separated from the landing staircase.
   openingX(-192,-14,3,base,H,[-9,1.5],1.9);wallZ(-14,-199.6,-192,base,H);wallZ(-5,-199.6,-192,base,H);wallX(-199.6,-14,3,base,H);counter(-198,base,-9,1.65,.8);bed(-196.6,base,-11.8,white);counter(-197.8,base,1.6,2.2,.68);for(const [x,z] of [[-196,-2.8],[-198,-2.5]])solid(x,base+.63,z,.84,1.26,.71,blue,.04);
 
@@ -156,17 +277,45 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   for(const [i,[a,c,z]] of westRooms.entries()){
     if(i)wallZ(a,x1,-211,base,H);
     const accent=[navy,wood,carpet,coral,blue,teal,navy,safety][i];
-    b(-220,base+.015,(a+c)/2,17.5,.02,c-a-.45,i===4?navy:i===0||i===5?m.zinc:carpet);
+    b(-220,base+.017,(a+c)/2,17.5,.024,c-a-.45,i===4?aisle:i===0||i===5?serviceTile:carpet);
     for(const [lo,hi] of [[a+.15,z-1.2],[z+1.2,c-.15]])if(hi>lo)b(-211-.11,base+.63,(lo+hi)/2,.045,.85,hi-lo,accent);
-    if(i!==2&&i!==3)counter(-225,base,z,2.4,1.1);
-    for(const dz of [-3.8,3.8])lamp(-218.5,upper-.29,Math.max(a+1,Math.min(c-1,z+dz)));
+    if(i!==2&&i!==3&&i!==4)counter(-225,base,z,2.4,1.1);
+    if(i!==2&&i!==3)for(const zz of [a+(c-a)*.27,a+(c-a)*.73])
+      ceilingBay(-220,upper-.30,zz,11.9,Math.min(3.55,(c-a)*.25),i===0||i===5?0xcff1ec:0xffe3b5);
     if(i===0){ // Kitchen: galley runs, cold units, double preparation islands.
-      for(const dz of [-4.5,4.5]){counter(-222.5,base,z+dz,6.2,1.1);for(const x of [-226,-224])solid(x,base+1.05,z+dz,.9,2.1,.86,white,.05);}
-      for(const dz of [-4,4])counter(-215.5,base,z+dz,4.0,.95);
+      for(const zz of [a+1.05,c-1.05])for(const x of [-227.4,-226.05]){
+        solid(x,base+1.05,zz,1.20,2.1,.92,white,.045);
+        b(x,base+.86,zz+.471,1.04,.024,.023,navy);
+        b(x+.39,base+1.31,zz+.50,.061,.41,.07,navy,.011);
+        b(x-.32,base+1.78,zz+.477,.23,.09,.023,screen,.015);
+      }
+      for(const dz of [-4.45,4.45]) {
+        const zz=z+dz;
+        counter(-221.2,base,zz,5.65,1.02);
+        b(-221.2,base+1.03,zz,5.5,.056,1.0,m.zinc,.023);
+        b(-222.4,base+1.064,zz,.82,.018,.61,navy,.013);
+        for(const dx of [-.24,.24])cylinder(group,m.zinc,.145,.029,-222.4+dx,base+1.08,zz,14);
+        b(-220.4,base+1.071,zz,.58,.04,.52,oak,.015);
+        for(const dx of [0,.31,.62])b(-219.35+dx,base+1.15,zz-.23,.19,.21,.22,teal,.025);
+      }
+      for(const zz of [a+.88,c-.88])counter(-216.3,base,zz,5.42,1.0);
     }else if(i===1){ // Dining room with legged tables, place settings and individual booths.
-      for(const x of [-222,-217])for(const dz of [-4.2,4.2]){const zz=z+dz;table(x,base,zz,2.0,1.35);bench(x,base,zz+1.3,1.8,.6);bench(x,base,zz-1.3,1.8,.6,false);for(const dx of [-.48,.48])for(const side of [-1,1]){cylinder(group,white,.17,.035,x+dx,base+.93,zz+side*.38,22);cylinder(group,glass,.07,.12,x+dx+.2,base+.96,zz+side*.16,12);}}
+      for(const x of [-225.75,-221.6,-216.75])for(const dz of [-4.55,3.7]){
+        const zz=z+dz;
+        table(x,base,zz,2.04,1.23);
+        for(const side of [-1,1]) {
+          seat(x,base,zz+side*1.23,2.08,.72,-side,x<-223?coral:upholstery);
+          for(const dx of [-.50,.50]){
+            cylinder(group,white,.162,.031,x+dx,base+.925,zz+side*.34,18);
+            cylinder(group,glass,.052,.107,x+dx+.24,base+.967,zz+side*.14,12);
+            b(x+dx-.24,base+.92,zz+side*.33,.09,.022,.24,linen,.011);
+          }
+        }
+        cylinder(group,brass,.06,.18,x,base+1.0,zz,12);
+        cylinder(group,light,.135,.09,x,base+1.12,zz,16);
+      }
       for(const zz of [a+.3,c-.3]){b(-220,base+.86,zz,16.4,1.68,.035,wood);b(-220,base+1.70,zz,16.6,.075,.12,teal);}
-      for(const x of [-221,-216])b(x,upper-.25,(a+c)/2,.09,.09,c-a-.8,teal);
+      planter(-212.3,base,-72.3,.85,.74);planter(-212.3,base,-60.95,.85,.74);
     }else if(i===2||i===3){
       const {headWall,nightstand:[nx,nz]}=westGuestCabins[i-2];
       bed(-223.45,base,headWall+1.19,i===2?coral:blue,i===2?1.82:1.35);
@@ -178,20 +327,56 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
       bench(-217,base,c-1.0,3.8);counter(-221,base,c-.67,2.1,.76);
       wardrobe(-228.43,base,z+3.7,i-2);
     }else if(i===4){ // Screening room: seats face the screen across an open aisle.
-      b(-228.76,base+1.6,z,.10,3.0,c-a-.24,navy,.03);b(-228.65,base+1.86,z,.09,1.85,7.6,navy,.03);b(-228.56,base+1.88,z,.045,1.55,7.1,blue,.04);
+      b(-228.76,base+1.6,z,.10,3.0,c-a-.24,navy,.03);
+      b(-228.53,base+1.83,z,.16,2.12,9.25,navy,.07);
+      b(-228.43,base+1.84,z,.054,1.88,8.9,blackGlass,.03);
+      b(-228.394,base+1.14,z,.022,.055,8.1,screen,.008);
+      counter(-212.85,base,-7.2,2.1,.87);
+      console(-213.44,base+1.01,-7.2);
       for(const x of [-221,-217,-214.5])for(const dz of [-5.0,5.0])theaterRow(x,base,z+dz);
       for(const zz of [a+.17,c-.17])for(const x of [-225,-222,-219,-216,-213]){b(x,base+1.8,zz,2.1,2.6,.09,blue,.04);b(x,base+.20,zz,1.6,.065,.12,light);}
       for(const dz of [-2.2,2.2])b(-220,base+.027,z+dz,15.2,.015,.075,coral);
     }else if(i===5){ // Laundry: individual drums, folded linen shelves and sorting table.
-      for(const x of [-226,-223.8,-221.6,-219.4])for(const dz of [-4.5,4.5]){solid(x,base+.68,z+dz,1.55,1.36,1.25,white,.06);const disk=cylinder(group,blue,.42,.09,x,base+.72,z+dz+.66,24);disk.rotation.x=Math.PI/2;}
+      for(const x of [-226,-223.8,-221.6,-219.4])for(const side of [-1,1]){
+        const zz=z+side*4.5, front=zz-side*.65;
+        solid(x,base+.68,zz,1.55,1.36,1.25,white,.06);
+        for(const [r,d,mat] of [[.437,.075,m.zinc],[.358,.098,navy],[.286,.12,blackGlass]] as const){
+          const drum=cylinder(group,mat,r,d,x,base+.70,front,22);drum.rotation.x=Math.PI/2;
+        }
+        b(x,base+1.20,front,1.32,.13,.075,navy,.018);
+        b(x-.35,base+1.21,front-side*.047,.39,.065,.018,screen,.009);
+      }
       counter(-215,base,z+4.5,3.5,1.0);
+      for(const x of [-216,-215,-214])for(let i=0;i<3;i++)
+        b(x,base+1.052+i*.078,z+4.5,.65-i*.03,.082,.57,[linen,blue,coral][i],.030);
     }else if(i===6){ // Crew mess.
-      for(const dz of [-4.0,4.0]){bench(-222,base,z+dz,3.6);counter(-216.5,base,z+dz,2.3,1.0);}
-    }else{for(const x of [-223,-218,-215])for(const dz of [-2.8,2.8])solid(x,base+.55,z+dz,1.5,1.10,1.0,wood,.05);}
+      for(const dz of [-4.25,4.1]){
+        table(-221,base,z+dz,2.7,1.1);
+        for(const side of [-1,1])seat(-221,base,z+dz+side*1.04,2.8,.64,-side,blue,side===Math.sign(dz));
+        counter(-216.5,base,z+dz,2.3,1.0);
+      }
+    }else{
+      for(const x of [-225.8,-220.7,-215.6])for(const dz of [-3.17,3.17]){
+        const zz=z+dz;
+        solid(x,base+.83,zz,2.78,1.66,1.02,navy,.04);
+        for(const y of [.13,.83,1.67])b(x,base+y,zz,2.88,.083,1.10,m.zinc,.018);
+        for(const y of [.45,1.16])for(const dx of [-.74,.56]) {
+          b(x+dx,base+y,zz,1.07,.53,.91,wood,.036);
+          b(x+dx,base+y+.035,zz-Math.sign(dz)*.464,.48,.11,.02,brass,.009);
+        }
+      }
+    }
   }
   // Forward and aft rooms leave clear transverse links around the original block.
   openingX(-206,z1,-75,base,H,[-83],2.4);openingX(-191,z1,-75,base,H,[-83],2.2);wallZ(-75,-206,-191,base,H);
-  counter(-202,base,-83,2.8,.9);for(const z of [-88,-78])bench(-198,base,z,4.0);b(-198.5,base+.018,-83,12,.025,13,carpet);
+  counter(-202,base,-83,2.8,.9);
+  for(const side of [-1,1]){
+    seat(-198,base,-83+side*5.2,4.8,.94,-side,side>0?blue:coral);
+    table(-198,base,-83+side*3.4,1.65,.80);
+    planter(-193.4,base,-83+side*6.1,.89,.80);
+    ceilingBay(-198.5,upper-.29,-83+side*3.65,8,2.9);
+  }
+  b(-198.5,base+.023,-83,12,.027,13,carpet);
   wallX(-206,16,z2,base,H);openingX(-192,16,z2,base,H,[23,36],2.3);wallZ(16,-206,-192,base,H);wallZ(30,-206,-192,base,H);
   counter(-201,base,23,2.8,.86);bench(-197,base,19,3.1);counter(-201,base,36,2.5,.83);bed(-196.5,base,39,blue);bed(-196.5,base,32.3,carpet);
   for(const z of [23,36,-83])lamp(-198,upper-.29,z);
@@ -228,20 +413,105 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   for(const x of [-215,-204]){solid(x,upper+2.8,-74,3.9,5.6,3.4,navy,.23);b(x,upper+4.95,-74,4.2,1.15,3.7,coral,.15);}
   // Long, separate port side rooms on the upper promenade.
   function upperRoom(a:number,c:number,z:number,kind:'library'|'cafe'){
-    const ax=-227,cx=-208;wallX(ax,a,c,upper,3.05);openingX(cx,a,c,upper,3.05,[z],2.6);wallZ(a,ax,cx,upper,3.05);wallZ(c,ax,cx,upper,3.05);
-    slab(ax-.22,cx+.22,a-.22,c+.22,upper+3.25,white);b((ax+cx)/2,upper+3.23,(a+c)/2,cx-ax+.6,.18,c-a+.6,teal,.055);
-    counter(-224,upper,z,2.6,.9);b(-217.5,upper+.016,(a+c)/2,17.6,.022,c-a-.5,kind==='library'?carpet:wood);
-    for(const zz of [a+3,c-3]){lamp(-217,upper+2.92,zz);if(kind==='library'){for(const x of [-224,-220,-216]){solid(x,upper+1.15,zz,2.8,2.3,.65,navy,.035);for(const h of [.65,1.25,1.85])b(x,upper+h,zz+.35,2.6,.14,.08,wood);}}else{for(const x of [-222,-215]){solid(x,upper+.47,zz,2.0,.94,1.25,wood,.07);bench(x,upper,zz+1.15,1.8,.6);}}}
-    for(let zz=a+2;zz<c-1;zz+=4){b(ax-.10,upper+1.85,zz,.025,1.25,2.4,blue,.04);b(ax-.12,upper+2.12,zz,.02,.45,2.15,glass,.03);}
+    const ax=-227,cx=-208,library=kind==='library';
+    const mid=(a+c)/2;
+    windowWall(ax,a,c,upper,3.05,[a+2.7,a+7.2,c-7.2,c-2.7],3.12);
+    openingX(cx,a,c,upper,3.05,[z],2.6);
+    wallZ(a,ax,cx,upper,3.05);wallZ(c,ax,cx,upper,3.05);
+    slab(ax-.22,cx+.22,a-.22,c+.22,upper+3.25,white);
+    b((ax+cx)/2,upper+3.19,mid,cx-ax+.6,.16,c-a+.6,teal,.045);
+    b(-217.5,upper+.019,mid,17.6,.026,c-a-.5,library?aisle:deck);
+    b(ax+.111,upper+.64,mid,.044,1.12,c-a-.32,oak);
+    b(ax+.147,upper+1.21,mid,.078,.043,c-a-.32,brass,.007);
+    counter(-224,upper,z,2.6,.9);
+    planter(-209.5,upper,a+1.02,1.2,.72);
+    planter(-209.5,upper,c-1.07,1.2,.72);
+    for(const zz of [a+4,mid,c-4])ceilingBay(-218,upper+2.91,zz,9.15,3.38);
+
+    if(library) {
+      for(const [zz,front] of [[a+.62,1],[c-.62,-1]])for(const x of [-224,-220.6,-217.2,-213.8]) {
+        solid(x,upper+1.11,zz,3.03,2.22,.62,oak,.034);
+        for(let i=0;i<3;i++) {
+          const level=.32+i*.59;
+          b(x,upper+level+.227,zz+front*.32,2.84,.45,.034,navy,.01);
+          b(x,upper+level,zz+front*.40,2.96,.085,.24,wood,.016);
+          for(let j=0;j<9;j++){
+            if((i+j)%6===1)continue;
+            const bookHeight=.28+((i+j*3)%5)*.041;
+            b(x+(j-4)*.287,upper+level+.045+bookHeight/2,zz+front*.433,.155+(j%3)*.04,bookHeight,.13,
+              [coral,teal,linen,blue][(i+j)%4],.011);
+          }
+        }
+      }
+      for(const zz of [-57.6,-52.6]) {
+        seat(-224.45,upper,zz,2.4,.80,1,blue);
+        table(-224.45,upper,zz+1.18,1.32,.68);
+        seat(-224.45,upper,zz+2.22,2.4,.70,-1,coral,false);
+      }
+      table(-215.7,upper,-54.8,2.3,1.25);
+      for(const side of [-1,1])seat(-215.7,upper,-54.8+side*1.12,1.66,.58,-side,upholstery,false);
+    } else {
+      b(-217.5,upper+.041,z,17.1,.016,1.52,aisle);
+      for(const x of [-224,-218.5,-213.15])for(const zz of [a+4.1,c-4.1]){
+        table(x,upper,zz,1.55,1.0);
+        for(const side of [-1,1])seat(x,upper,zz+side*1.03,1.53,.64,-side,x<-221?coral:upholstery);
+        cylinder(group,white,.085,.125,x+.26,upper+.973,zz,14);
+        cylinder(group,brass,.13,.046,x-.23,upper+.929,zz,16);
+      }
+      for(const [x,zz] of [[-216.6,-36],[-220.6,-29.65]]) {
+        table(x,upper,zz,1.06,.82);
+        for(const side of [-1,1])seat(x,upper,zz+side*.88,.79,.63,-side,blue,false);
+        cylinder(group,white,.086,.102,x+.16,upper+.961,zz,14);
+        b(x-.19,upper+.923,zz+.04,.18,.024,.16,coral,.011);
+      }
+      counter(-219.1,upper,c-1.04,4.2,.78);
+      for(const x of [-220.3,-219.25,-218.3]) {
+        b(x,upper+1.17,c-1.02,.65,.33,.57,navy,.044);
+        b(x,upper+1.22,c-1.32,.48,.09,.04,screen,.015);
+      }
+    }
   }
   upperRoom(-70,-47,-64,'library');upperRoom(-43,-22,-33,'cafe');
   // Aft superstructure: two interior halls plus a true roof observation deck.
   const sun=shipLevels.sun,{minX:ax,maxX:cx,minZ:az,maxZ:cz}=sunDeck;
   wallX(ax,az,cz,upper,3.35);openingX(cx,az,cz,upper,3.35,[22,34],2.6);wallZ(az,ax,cx,upper,3.35);wallZ(28,ax,cx,upper,3.35);wallZ(cz,ax,cx,upper,3.35);
-  for(let z=az+2;z<cz-1;z+=4){b(cx+.11,upper+2.0,z,.028,1.45,2.5,blue,.035);b(cx+.13,upper+2.27,z,.02,.52,2.25,glass,.025);}
-  counter(-216,upper,22,3.1,1.0);b(-207,upper+.016,21,16,.02,11.4,wood);for(const x of [-211,-205,-198])bench(x,upper,17,3.0);for(const x of [-210,-203,-197])bench(x,upper,26,2.8,.8);
-  counter(-216,upper,34,2.6,.95);for(const x of [-210,-205,-200])for(const z of [31,37]){solid(x,upper+.31,z,2.1,.62,.9,navy,.065);b(x,upper+.68,z,1.7,.13,.71,carpet,.045);}
-  lamp(-206.5,upper+3.11,22);lamp(-207,upper+3.11,34);
+  for(const z of [17,26,30.6,37.1]){b(cx+.11,upper+2.0,z,.028,1.45,2.5,blue,.035);b(cx+.13,upper+2.27,z,.02,.52,2.25,glass,.025);}
+  counter(-216,upper,22,3.1,1.0);
+  b(-208,upper+.021,21,23.6,.029,12.8,deck);
+  b(-204.85,upper+.043,22.0,13.5,.016,4.3,parquet);
+  for(const side of [-1,1]){
+    b(-204.85,upper+.054,22+side*2.08,13.36,.015,.038,brass);
+    b(-204.85+side*6.68,upper+.054,22,.038,.015,4.16,brass);
+  }
+  solid(-217.62,upper+.185,16.31,3.95,.37,3.78,oak,.047);
+  b(-217.66,upper+1.63,14.17,3.5,2.39,.105,navy,.05);
+  b(-217.62,upper+1.94,14.24,3.13,1.45,.036,blackGlass,.039);
+  for(const x of [-211,-205,-199]){
+    seat(x,upper,15.75,3.32,.84,1,coral);
+    table(x,upper,17.03,1.31,.78);
+    table(x,upper,25.25,1.31,.78);
+    seat(x,upper,26.7,2.01,.67,-1,upholstery);
+  }
+  for(const x of [-215.3,-210.8,-206.3,-201.8,-197.3]) {
+    b(x,upper+1.35,27.86,3.9,2.20,.083,oak,.047);
+    b(x,upper+1.51,27.803,3.66,1.73,.047,blue,.039);
+    b(x,upper+1.47,27.764,.102,.63,.054,brass,.019);
+    b(x,upper+1.48,27.731,.058,.47,.025,readingLight,.012);
+  }
+  planter(-194.5,upper,15.2,1.25,.76);
+  for(const x of [-212,-205,-198])ceilingBay(x,upper+3.11,21.5,4.1,7.75);
+  counter(-216,upper,34,2.6,.95);
+  b(-207,upper+.019,33.65,24.5,.027,9.7,serviceTile);
+  for(const x of [-210,-205,-200])for(const z of [30.65,37]){
+    solid(x,upper+.26,z,2.18,.49,.91,navy,.062);
+    b(x,upper+.491,z,1.92,.123,.78,aisle,.043);
+    const end=x-.88;
+    b(end,upper+1.04,z,.13,1.17,.68,m.zinc,.042);
+    b(end-.09,upper+1.52,z,.37,.48,.70,navy,.065);
+    b(end+.122,upper+1.55,z,.035,.21,.48,screen,.019);
+    for(const side of [-1,1])b(x-.48,upper+1.38,z+side*.34,1.13,.085,.09,oak,.025);
+  }
+  for(const x of [-212,-205,-198])ceilingBay(x,upper+3.11,33.7,4.1,5.8,0xcdf5ed);
   slab(ax,cx,az,cz,sun,m.concrete);slab(-224,ax,25,cz,sun,m.concrete);
   const sunGrade=(sun-upper)/15;incline(-224,ax,10,25,2,10,upper,sunGrade,navy);
   for(let z=10.25;z<25;z+=.52)b(-222,upper+(z-10)*sunGrade+.025,z,3.65,.025,.1,safety);

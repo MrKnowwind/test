@@ -5,6 +5,7 @@ import { enamel, emissive } from './detail/materialLibrary.ts';
 import { box, cylinder, mesh, strut, label } from './detail/geometry.ts';
 import { supplySites } from './supplySites.ts';
 import { terrainHeight } from './terrainPlan.ts';
+import { addRailGuideway } from './railGuideway.ts';
 
 type Solid = (at: Vec3,size: Vec3,material: THREE.Material, bevel?:number)=>THREE.Mesh;
 
@@ -117,32 +118,7 @@ export function addArcology(root: THREE.Group,m: Materials,solid: Solid) {
       }
     }
   }
-  // Elevated twin freight guideway. Paired bearings rest on the pier cap.
-  const x=2;
-  const stops=[143,120,97,74,51,32];
-  for(const z of stops) {
-    // Span the east-west carriageway at z=95 without a column on the road.
-    if(z===97) continue;
-    solid([x,.36,z],[3.4,.72,2.8],navy,.18);
-    solid([x,5.3,z],[1.35,9.9,1.6],porcelain,.16);
-    for(const side of [-1,1]) rail([x+side*.45,7.8,z],[x+side*2.1,10.3,z],.62,1.15,cyan);
-    solid([x,10.42,z],[5.2,.52,1.9],navy,.13);
-    box(root,mint,.16,5,.07,x,5.8,z+.83);
-  }
-  for(const side of [-1,1]) {
-    solid([x+side*1.9,11,85.5],[.78,.65,117],navy,.08);
-    box(root,mint,.81,.095,116.8,x+side*1.9,11.07,85.5);
-  }
-  for(let z=29;z<144;z+=4) box(root,m.zinc,3.75,.18,.42,x,10.86,z);
-  // Parked shuttle faces the southern arrival. Underframe rests on the tracks.
-  for(const z of [119,130]) {
-    solid([x,11.65,z],[4.6,.65,10.6],navy,.3);
-    solid([x,13.13,z],[4.7,2.4,10.7],porcelain,.54);
-    box(root,glass,4.74,1.04,10.71,x,13.38,z,.4);
-    box(root,coral,4.55,.35,10.48,x,14.3,z,.15);
-    for(const side of [-1,1]) for(const dz of [-3,0,3])
-      box(root,porcelain,.08,1.05,.16,x+side*2.35,13.37,z+dz);
-  }
+  addRailGuideway(root,m,solid);
   // Distinct skyline markers: the plant's concentric induction coils and research antenna.
   for(const [cx,cz,h,accent,research] of [[153,-44,20,coral,false],[49,-145,15,iris,true]] as const) {
     solid([cx,1,cz],[6,2,6],navy,.32);

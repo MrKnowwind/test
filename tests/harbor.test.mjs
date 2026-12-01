@@ -44,7 +44,7 @@ test('ship reception, three cabins, lounge and upper service points can be inspe
 
 test('expanded passenger wing connects eight distinct rooms, the forward lounge and aft rooms to the old corridor',()=>{
   const hall=walk([-188,.7,0],[[-188,12],[-208.5,12]]);
-  for(const [id,z] of [['ship-galley',-84],['ship-dining',-67],['ship-cabin-d',-51],['ship-cabin-e',-34],['ship-theater',-16],['ship-laundry',7],['ship-crew',25],['ship-bulk-storage',37]]){
+  for(const [id,z] of [['ship-galley',-84],['ship-dining',-67],['ship-cabin-d',-51],['ship-cabin-e',-34],['ship-laundry',7],['ship-crew',25],['ship-bulk-storage',37]]){
     const entry=[[-208.5,z],[-223.2,z]];
     if(id==='ship-cabin-d'||id==='ship-cabin-e'){
       const {position:[x,,front]}=map.interactions.find(t=>t.id===id);
@@ -54,6 +54,9 @@ test('expanded passenger wing connects eight distinct rooms, the forward lounge 
       const room=walk(hall,entry);view(room,id);walk(room,[[-208.5,z]]);
     }
   }
+  const theater=walk(hall,[[-208.5,-16],[-212.4,-16],[-212.4,-8.8]]);
+  view(theater,'ship-theater');
+  walk(theater,[[-212.4,-16],[-224,-16],[-208.5,-16]]);
   view(walk(hall,[[-208.5,-83],[-204.3,-83]]),'ship-forward-lounge');
   for(const [id,z] of [['ship-aft-office',23],['ship-aft-quarters',36]])view(walk([-188,.7,12],[[-188,z],[-198.9,z]]),id);
 });
@@ -67,6 +70,17 @@ test('two lower stairs plus accessible third deck and upper interior hall paths 
   const roof=walk([-202,4.1,-15],[[-222,-15],[-222,9],[-222,26],[-222,30],[-213,30],[-213,33]]);
   assert.ok(Math.abs(roof[1]-shipLevels.sun)<.05);assert.equal(harborFloor(roof),'顶层甲板');view(roof,'ship-sun-service');
   const back=walk(roof,[[-213,30],[-222,30],[-222,26],[-222,9]]);assert.ok(Math.abs(back[1]-shipLevels.upper)<.04);
+});
+
+test('passenger dining and the upper cafe see across real glazing without exposing the deck edge',()=>{
+  map.scene.updateMatrixWorld(true);
+  for(const [x,y,z] of [[-227.4,shipLevels.cabin,-66.55],[-226,shipLevels.upper,-35.25]]) {
+    const ray=new Raycaster(new Vector3(x,y+1.65,z),new Vector3(-1,0,0),0,2.4);
+    const hits=ray.intersectObject(map.scene,true);
+    assert.ok(hits.length&&hits.every(({object})=>object.material.transparent),`view from ${x},${y},${z}`);
+    const wall=x<-227?-229:-227;
+    assert.ok(map.moveBody([x,y,z],-4,0,0,radius,height)[0]>wall+.35,'the glazed wall stops the capsule');
+  }
 });
 
 test('landside facilities have actual entrances, search surfaces and an upper office return route',()=>{

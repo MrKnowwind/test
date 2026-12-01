@@ -3,7 +3,7 @@ import {residentialPad} from '../src/world/southPlan.ts';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
-const root=path.resolve(process.argv[2]??'dist'), output=path.resolve('test-results/harbor');await mkdir(output,{recursive:true});
+const root=path.resolve(process.argv[2]??'dist'), output=path.resolve(process.argv[3]??'test-results/harbor');await mkdir(output,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
 try{
   const page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1}),errors=[],checks=[];page.on('pageerror',e=>errors.push(e.message));
@@ -16,7 +16,8 @@ try{
   // Viewpoints use the QA camera for visual evidence only. Travel below uses normal
   // movement input, without teleporting across the bridge or staircase.
   await pose([-164,0,-54],Math.PI/2,.06);await screenshot('01-shore-ship');
-  await pose([-164.7,0,-48],Math.PI/2,0);await page.keyboard.down('w');await tick(315);await page.keyboard.up('w');await tick(6);const boarded=await state();assert.ok(boarded.feet[0]<-186.5&&boarded.feet[0]>-190,JSON.stringify(boarded.feet));assert.ok(Math.abs(boarded.feet[1]-.7)<.06);checks.push({boarded:boarded.feet});await screenshot('02-cabin-corridor');
+  await pose([-164.7,0,-48],Math.PI/2,0);await page.keyboard.down('w');await tick(315);await page.keyboard.up('w');await tick(6);const boarded=await state();assert.ok(boarded.feet[0]<-186.5&&boarded.feet[0]>-190,JSON.stringify(boarded.feet));assert.ok(Math.abs(boarded.feet[1]-.7)<.06);checks.push({boarded:boarded.feet});
+  await pose([-188.1,.7,-44.5],0,-.03);await screenshot('02-cabin-corridor');
   await pose([-195,.7,-61],Math.PI/2,0);await screenshot('03-reception');
   await pose([-194,.7,-50],Math.PI/2,-.04);await screenshot('04-cabin');
   await pose([-194,.7,-22],Math.PI/2,0);await screenshot('05-lounge');
@@ -37,5 +38,28 @@ try{
   await pose([-108,residentialPad.height+1.8,134.5],Math.PI/2,.06);await screenshot('19-residential-row');
   await pose([-129,residentialPad.height,134.5],Math.PI/2,0);await screenshot('20-residential-interior');
   await pose([-88,20,-133],.63,-.26);await screenshot('21-north-terrace-overview');
+  await pose([-22,26,80],-2.78,-.15);await screenshot('22-guideway-south');
+  await pose([-19,25,-160],-.34,-.13);await screenshot('23-guideway-north');
+  await pose([-214.8,.7,-64.25],1.45,-.08);await screenshot('24-dining-booths');
+  await pose([-214.55,.7,-84],1.22,-.09);await screenshot('25-galley');
+  await pose([-223.1,4.1,-62.8],2.95,-.06);await screenshot('26-upper-library');
+  await pose([-212.35,4.1,-32.8],1.58,-.08);await screenshot('27-upper-cafe');
+  await pose([-196.6,4.1,22],1.83,-.04);await screenshot('28-upper-ballroom');
+  for (const [name,feet,yaw,top] of [
+    ['cold-chain-slope',[25.57,0,15],-Math.PI/2,15*3.6/22],
+    ['open-container-side',[-144.7,-.8,15],-Math.PI/2,1.79],
+  ]) {
+    await pose(feet,yaw);
+    const jump=async()=>{await page.keyboard.down('Space');await tick(1);await page.keyboard.up('Space');};
+    await jump();await tick(3);await jump();
+    for(let i=0;i<14&&(await state()).stance!=='climb';i++)await tick(1);
+    assert.equal((await state()).stance,'climb',name);
+    await tick(6);await screenshot('29-grab-'+name);
+    await tick(45);
+    const landed=await state();
+    assert.ok(landed.grounded&&Math.abs(landed.feet[1]-top)<.02,JSON.stringify(landed.feet));
+    assert.ok(landed.feet[0]>feet[0]+.9,name);
+    checks.push({[name]:landed.feet});
+  }
   assert.deepEqual(errors,[]);await writeFile(path.join(output,'report.json'),JSON.stringify({checks,errors},null,2));console.log('Harbor/Civic browser: bridges, three decks, grade and scene views passed.');
 }finally{await browser.close();}
