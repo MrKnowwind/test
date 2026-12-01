@@ -8,11 +8,23 @@ const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROM
 try{
   const page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1}),errors=[],checks=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('http://127.0.0.1:4173/**',async route=>{const file=new URL(route.request().url()).pathname.slice(1)||'index.html';await route.fulfill({body:await readFile(path.join(root,file)),contentType:file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html'});});
+  // Keep the raid input gate active without giving Chrome control of the host cursor.
+  await page.addInitScript(()=>{
+    let lockedElement=null;
+    function setLock(element) {
+      if(lockedElement===element)return;
+      lockedElement=element;
+      queueMicrotask(()=>document.dispatchEvent(new Event('pointerlockchange')));
+    }
+    Object.defineProperty(document,'pointerLockElement',{get:()=>lockedElement});
+    document.exitPointerLock=()=>setLock(null);
+    Element.prototype.requestPointerLock=async function(){setLock(this);};
+  });
   await page.addInitScript(()=>{let queue=new Map(),id=0,time,paint=true;window.requestAnimationFrame=cb=>{queue.set(++id,cb);return id;};window.cancelAnimationFrame=i=>queue.delete(i);for(const key of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){const draw=WebGL2RenderingContext.prototype[key];WebGL2RenderingContext.prototype[key]=function(...args){if(paint)return draw.apply(this,args);};}window.tickHarbor=(n,render)=>{time??=performance.now();for(let i=0;i<n;i++){const q=queue;queue=new Map();time+=1000/60;paint=render&&i===n-1;for(const cb of q.values())cb(time);}paint=true;};});
   const tick=(n=2,render=false)=>page.evaluate(([n,render])=>window.tickHarbor(n,render),[n,render]),state=()=>page.evaluate(()=>raidQA.state());
   const pose=async (p,yaw=0,pitch=0)=>{await page.evaluate(([p,y,t])=>raidQA.pose(p,y,t),[p,yaw,pitch]);await tick();};
   const screenshot=async (name)=>{await tick(1,true);await page.screenshot({path:path.join(output,name+'.jpg'),quality:87,timeout:90000});};
-  await page.goto('http://127.0.0.1:4173/?qa=1&seed=42',{timeout:90000});await page.locator('#primary:enabled').waitFor({timeout:90000});await page.locator('#primary').click();await page.waitForFunction(()=>raidQA.state().locked,undefined,{polling:25,timeout:90000});await tick();
+  await page.goto('http://127.0.0.1:4173/?qa=1&seed=42',{timeout:90000});await page.locator('#primary:enabled').waitFor({timeout:90000});await page.locator('#primary').evaluate(button=>button.click());await page.waitForFunction(()=>raidQA.state().locked,undefined,{polling:25,timeout:90000});await tick();
   // Viewpoints use the QA camera for visual evidence only. Travel below uses normal
   // movement input, without teleporting across the bridge or staircase.
   await pose([-164,0,-54],Math.PI/2,.06);await screenshot('01-shore-ship');
@@ -61,5 +73,5 @@ try{
     assert.ok(landed.feet[0]>feet[0]+.9,name);
     checks.push({[name]:landed.feet});
   }
-  assert.deepEqual(errors,[]);await writeFile(path.join(output,'report.json'),JSON.stringify({checks,errors},null,2));console.log('Harbor/Civic browser: bridges, three decks, grade and scene views passed.');
+  assert.deepEqual(errors,[]);await writeFile(path.join(output,'report.json'),JSON.stringify({checks,errors,pointerLock:'simulated'},null,2));console.log('Harbor/Civic browser: bridges, three decks, grade and scene views passed.');
 }finally{await browser.close();}

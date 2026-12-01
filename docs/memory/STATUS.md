@@ -6,7 +6,7 @@
 
 - 攀爬按接触点高度判断斜坡边缘，并尝试能落脚的候选面。修复冷链坡侧面和开口集装箱侧面的触发，继续检查头顶、身体通过空间及落脚面。第二次空格提前按最多可缓冲 0.20 秒，低翻越约 0.42 秒，跳后拉升约 0.55 秒。镜头跟随减弱并沿用减弱镜头运动的设置。
 - `npm test` 通过 152 项，覆盖实地图边缘、30/60/120 Hz 输入缓冲、轨道跨界、玻璃碰撞、邮轮搜刮及全图共面扫描。`npm run build -- --base=./` 通过。
-- 生产构建用 `node tests/harbor-browser.mjs dist test-results/rail-ship-traversal` 验证两座登船桥、三层甲板、冷链斜坡和开口集装箱的实键攀爬。报告及实拍位于 `test-results/rail-ship-traversal/`。下一步以正常出击试玩确认窗口时机和镜头体感，再合入部署分支。
+- 生产构建用 `node tests/harbor-browser.mjs dist test-results/rail-ship-traversal` 验证两座登船桥、三层甲板，以及冷链斜坡和开口集装箱的键盘攀爬。浏览器在测试页内模拟鼠标锁定状态，避免接管桌面鼠标。报告及实拍位于 `test-results/rail-ship-traversal/`。下一步以正常出击试玩确认窗口时机和镜头体感，再合入部署分支。
 
 ## 2026-11-30 · 楼梯护栏攀爬
 
