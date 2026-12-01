@@ -77,6 +77,7 @@ function supportHeight(solid:Solid,x:number,z:number){
 }
 
 function blocksBody(solid: Solid, x: number, y: number, z: number, radius: number, height: number) {
+  if (solid.slope) y -= supportHeight(solid, x, z);
   if (solid.max[1] <= y + .001 || solid.min[1] >= y + height) return false;
   // The capsule rim can touch a floor before its centre reaches the support sample.
   // Keep low ramp edges stepable. Taller sides still block sideways entry.
@@ -137,11 +138,7 @@ export function createWorldQueries(solids: readonly Solid[]): WorldQueries {
   }
   function blocked(at: Vec3, radius: number, height: number) {
     if (!playableFootprint(at[0],at[2],radius))return true;
-    return nearby(at[0],at[2],radius).some(solid => {
-      if (!solid.slope) return blocksBody(solid, ...at, radius, height);
-      const local: Vec3 = [at[0], at[1] - supportHeight(solid, at[0], at[2]), at[2]];
-      return blocksBody(solid, ...local, radius, height);
-    });
+    return nearby(at[0],at[2],radius).some(solid => blocksBody(solid, ...at, radius, height));
   }
   function moveBody(from: Vec3, dx: number, dy: number, dz: number, radius: number, height: number): Vec3 {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy, dz) / .08));
@@ -197,7 +194,8 @@ export function createWorldQueries(solids: readonly Solid[]): WorldQueries {
         for (let extra = 0; extra <= .8; extra += .1) {
           const above = atDistance(over + extra, crossingHeight);
           const support = groundHeight(above, radius);
-          if (support === null || Math.abs(support - solid.min[1]) > .015) continue;
+          const base = solid.min[1] + (solid.slope ? slopeHeight(solid.slope, above[0], above[2]) : 0);
+          if (support === null || Math.abs(support - base) > .015) continue;
           const landing = atDistance(over + extra, support);
           if (blocked(landing, radius, height)) continue;
           target = landing;

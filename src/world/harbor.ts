@@ -19,6 +19,7 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   const upholstery=finish(0x2d716e,'fabric'), aisle=finish(0x395765,'carpet');
   const serviceTile=finish(0x8caca7,'tile'), stone=finish(0xc4b8a5,'tile');
   const parquet=finish(0xa58264,'wood',.84);
+  const blueDeck=finish(0x688787,'deck'), enamelCabinet=finish(0xb8cec4,'panel');
   const blackGlass=finish(0x2b475c,'panel'), screen=emissive(0x527c8c,.28);
   const windowGlass=new THREE.MeshStandardMaterial({
     color:0xa7dfdc, transparent:true, opacity:.21, depthWrite:false, roughness:.23, side:THREE.DoubleSide,
@@ -74,6 +75,22 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     const x=(x1+x2)/2,z=(z1+z2)/2,hx=Math.max(.09,Math.abs(x2-x1))/2,hz=Math.max(.09,Math.abs(z2-z1))/2;
     solids.push({min:[x-hx,y,z-hz],max:[x+hx,y+1.06,z+hz],vaultAcross});
   }
+  function slopedHandrail(x:number,start:number,end:number,y:number,gradient:number) {
+    const top=.91;
+    const yAt=(z:number)=>y+(z-start)*gradient;
+    for(const [offset,width,mat] of [[.87,.08,teal],[.39,.055,m.zinc]] as const)
+      strut(group,mat,new THREE.Vector3(x,y+offset,start),new THREE.Vector3(x,yAt(end)+offset,end),width);
+    const bays=Math.ceil(Math.abs(end-start)/1.82);
+    for(let i=0;i<=bays;i++){
+      const z=start+(end-start)*i/bays;
+      const floor=yAt(z),key=[x,floor,z].map(n=>n.toFixed(4)).join('/');
+      if(railPosts.has(key))continue;
+      railPosts.add(key);
+      b(x,floor+.435,z,.075,.87,.075,navy,.012);
+    }
+    solids.push({min:[x-.045,-top,Math.min(start,end)],max:[x+.045,0,Math.max(start,end)],
+      slope:{axis:2,start,height:y+top,gradient}});
+  }
   function seat(x:number,y:number,z:number,w:number,d:number,facing=1,mat=upholstery,back=true) {
     contactShade(group,x,y+.034,z,w+.32,d+.31);
     solid(x,y+.28,z,w,.49,d,oak,.035);
@@ -121,6 +138,47 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     b(x,y+.252,z-.052,.44,.24,.012,screen,.006);
     b(x,y+.074,z+.1,.31,.024,.12,blackGlass,.009);
   }
+  function stowage(x:number,y:number,z:number,w:number,facing:number,kind:'crates'|'linen'|'supplies') {
+    const depth=.84, height=1.92;
+    solid(x,y+height/2,z,w,height,depth,navy).visible=false;
+    b(x,y+height/2,z-facing*.39,w-.12,1.82,.055,teal);
+    for(const side of [-1,1])b(x+side*(w/2-.055),y+height/2,z,.11,height,depth+.04,m.zinc,.015);
+    for(const level of [.13,.70,1.27,1.87])b(x,y+level,z,w-.12,.075,depth+.016,navy,.016);
+    const count=Math.max(2,Math.floor(w/.58));
+    const spacing=(w-.25)/count;
+    for(let row=0;row<3;row++)for(let col=0;col<count;col++){
+      if((col+row*2)%5===3)continue;
+      const px=x+(col-(count-1)/2)*spacing;
+      const sy=y+.181+row*.57;
+      const bin=kind==='linen'?linen:kind==='supplies'&&(col+row)%3===0?white:col%3===0?wood:col%3===1?teal:blue;
+      const h=kind==='linen'?.29:.32+(col%2)*.065;
+      b(px,sy+h/2,z+facing*.045,spacing-.08,h,.61,bin,.037);
+      b(px,sy+h*.67,z+facing*.357,spacing*.42,.066,.021,kind==='linen'?blue:brass,.009);
+    }
+  }
+  function lockers(x:number,y:number,z:number,bays:number,facing:number) {
+    for(let i=0;i<bays;i++){
+      const px=x+(i-(bays-1)/2)*.62;
+      solid(px,y+.94,z,.62,1.88,.61,navy,.031);
+      b(px,y+.964,z+facing*.300,.55,1.715,.045,enamelCabinet,.022);
+      for(const level of [1.62,1.67,1.72])b(px,y+level,z+facing*.329,.28,.019,.019,navy,.006);
+      b(px+.17,y+1.04,z+facing*.345,.041,.19,.055,brass,.013);
+    }
+  }
+  function cabinFeature(x:number,y:number,z:number,w:number,facing:number,mat:THREE.Material) {
+    b(x,y+1.57,z,w,1.75,.09,oak,.044);
+    b(x,y+1.60,z+facing*.063,w-.20,1.47,.05,mat,.037);
+    for(const side of [-1,1]){
+      const px=x+side*(w/2-.24);
+      b(px,y+1.61,z+facing*.098,.039,1.22,.028,brass,.007);
+    }
+    b(x,y+2.17,z+facing*.102,w*.54,.037,.027,readingLight,.006);
+  }
+  function deckLight(x:number,y:number,z:number) {
+    solid(x,y+.29,z,.17,.58,.18,navy,.022);
+    b(x,y+.51,z,.21,.106,.22,light,.024);
+    b(x,y+.59,z,.25,.065,.25,teal,.016);
+  }
   function ceilingBay(x:number,y:number,z:number,w:number,d:number,color=0xffe4bc) {
     b(x,y,z,w,.092,d,ceiling,.038);
     for(const side of [-1,1]) {
@@ -151,7 +209,7 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     }
     b(x-.22,y+1.39,z-.350,.18,.205,.07,navy,.022);
     b(x-.22,y+1.36,z-.291,.16,.092,.060,readingLight,.016);
-    const light=new THREE.PointLight(0xffdb9c,10,4.3,2);
+    const light=new THREE.PointLight(0xffdb9c,5.8,4.3,2);
     light.position.set(x-.22,y+1.34,z-.22);
     group.add(light);
   }
@@ -248,11 +306,17 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     bed(-201.85,base,headWall+1.19,[carpet,blue,coral][i],i===0?1.58:1.35);
     nightstand(nx,base,nz);
     wardrobe(-205.43,base,z+1.75,i);
+    cabinFeature(-202.0,base,headWall+.19,4.72,1,[blue,upholstery,coral][i]);
     if(i===0)bench(-196,base,z+2.3,2.0);
     else if(i===1)counter(-196.7,base,z+2.25,2.1,.58);
     else {bed(-197.7,base,headWall+1.19,blue);nightstand(-196.45,base,nz);}
-    b(-198.8,base+.027,z+.38,2.26,.009,2.25,carpet);
-    lamp(-198.5,upper-.28,z+.3,0xffe5b9);
+    if(i===1)console(-196.7,base+1.01,z+2.25);
+    else {
+      seat(-193,base,headWall+6.92,1.32,.69,-1,i===0?blue:coral);
+      table(-193.1,base,headWall+5.78,1.08,.57);
+    }
+    b(-199.8,base+.038,z+.48,3.25,.010,2.41,aisle);
+    ceilingBay(-198.8,upper-.31,z+.3,4.5,2.85,0xffe0ad);
   }
   counter(-203,base,-24,2.8,.8);
   seat(-201.5,base,-27.95,3.8,.90,1,coral);
@@ -268,7 +332,33 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   for(const z of [-29.87,-14.13]){b(-198.2,base+.52,z,15.1,.96,.035,teal);b(-198.2,base+1.01,z,15.1,.06,.11,wood);}
   for(const z of [-25.9,-18.15])ceilingBay(-198,upper-.31,z,9.7,3.45);
   // Medical and luggage service rooms are separated from the landing staircase.
-  openingX(-192,-14,3,base,H,[-9,1.5],1.9);wallZ(-14,-199.6,-192,base,H);wallZ(-5,-199.6,-192,base,H);wallX(-199.6,-14,3,base,H);counter(-198,base,-9,1.65,.8);bed(-196.6,base,-11.8,white);counter(-197.8,base,1.6,2.2,.68);for(const [x,z] of [[-196,-2.8],[-198,-2.5]])solid(x,base+.63,z,.84,1.26,.71,blue,.04);
+  openingX(-192,-14,3,base,H,[-9,1.5],1.9);
+  wallZ(-14,-199.6,-192,base,H);wallZ(-5,-199.6,-192,base,H);wallX(-199.6,-14,3,base,H);
+  b(-195.8,base+.018,-9.5,7.32,.024,8.77,serviceTile);
+  b(-195.8,base+.018,-1,7.32,.024,7.76,blueDeck);
+  counter(-198,base,-9,1.65,.8);
+  const examX=-196.1,examZ=-12.05;
+  solid(examX,base+.31,examZ,1.12,.60,2.12,m.zinc,.08);
+  b(examX,base+.665,examZ,1.06,.20,2.06,upholstery,.075);
+  const bolster=b(examX,base+.811,examZ-.70,.99,.155,.62,linen,.045);
+  bolster.rotation.x=.20;
+  b(examX+.59,base+.45,examZ+.4,.16,.16,.34,navy,.03);
+  stowage(-197.85,base,-13.43,2.60,1,'supplies');
+  lockers(-197.40,base,-5.62,3,-1);
+  b(-195.9,base+1.99,-13.87,2.36,.65,.073,teal,.029);
+  for(const x of [-196.6,-195.9,-195.2])b(x,base+2.0,-13.815,.25,.39,.055,white,.017);
+  ceilingBay(-195.35,upper-.28,-10,2.65,3.7,0xc5efe6);
+  counter(-197.8,base,1.6,2.2,.68);
+  stowage(-197.67,base,-4.38,3.37,1,'crates');
+  stowage(-195.45,base,-2.35,2.23,1,'linen');
+  solid(-193.5,base+.32,-3.44,1.3,.48,.61,navy,.04);
+  b(-193.5,base+.51,-3.44,1.25,.071,.60,teal,.021);
+  b(-192.91,base+.75,-3.44,.08,.57,.56,m.zinc,.022);
+  for(const x of [-194,-193])for(const z of [-3.64,-3.24]){
+    const wheel=cylinder(group,navy,.11,.08,x,base+.12,z);
+    wheel.rotation.x=Math.PI/2;
+  }
+  ceilingBay(-195.9,upper-.28,-.85,2.65,3.6,0xcdf3ea);
 
   // New west accommodation/service wing: genuine rooms, unobstructed central hall
   // and cross passages at both ends of the original east cabins.
@@ -324,8 +414,13 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
       b(-220,base+.46,headWall+.117,17.34,.88,.037,cabinPanels[i-2]);
       b(-220,base+.905,headWall+.137,17.3,.054,.065,wood);
       b(-220,upper-.245,(a+c)/2,17.32,.045,c-a-.26,ceiling);
+      cabinFeature(-223.3,base,headWall+.18,3.92,1,i===2?coral:blue);
+      cabinFeature(-217.7,base,headWall+.18,3.78,1,i===2?upholstery:blue);
       bench(-217,base,c-1.0,3.8);counter(-221,base,c-.67,2.1,.76);
+      console(-221.42,base+1.01,c-.68);
       wardrobe(-228.43,base,z+3.7,i-2);
+      b(-219.4,base+.041,headWall+5.24,5.2,.016,2.1,aisle,.006);
+      for(const x of [-225,-216.5])ceilingBay(x,upper-.314,z+.12,2.8,3.5,0xffe3bc);
     }else if(i===4){ // Screening room: seats face the screen across an open aisle.
       b(-228.76,base+1.6,z,.10,3.0,c-a-.24,navy,.03);
       b(-228.53,base+1.83,z,.16,2.12,9.25,navy,.07);
@@ -354,16 +449,15 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
         table(-221,base,z+dz,2.7,1.1);
         for(const side of [-1,1])seat(-221,base,z+dz+side*1.04,2.8,.64,-side,blue,side===Math.sign(dz));
         counter(-216.5,base,z+dz,2.3,1.0);
+        for(const dx of [-.65,.55]){
+          cylinder(group,white,.13,.028,-221+dx,base+.925,z+dz,16);
+          cylinder(group,teal,.065,.106,-221+dx+.21,base+.966,z+dz+.10,12);
+        }
+        stowage(-214.8,base,z+Math.sign(dz)*6.2,2.12,-Math.sign(dz),'supplies');
       }
     }else{
       for(const x of [-225.8,-220.7,-215.6])for(const dz of [-3.17,3.17]){
-        const zz=z+dz;
-        solid(x,base+.83,zz,2.78,1.66,1.02,navy,.04);
-        for(const y of [.13,.83,1.67])b(x,base+y,zz,2.88,.083,1.10,m.zinc,.018);
-        for(const y of [.45,1.16])for(const dx of [-.74,.56]) {
-          b(x+dx,base+y,zz,1.07,.53,.91,wood,.036);
-          b(x+dx,base+y+.035,zz-Math.sign(dz)*.464,.48,.11,.02,brass,.009);
-        }
+        stowage(x,base,z+dz,2.78,-Math.sign(dz),'crates');
       }
     }
   }
@@ -377,9 +471,25 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     ceilingBay(-198.5,upper-.29,-83+side*3.65,8,2.9);
   }
   b(-198.5,base+.023,-83,12,.027,13,carpet);
-  wallX(-206,16,z2,base,H);openingX(-192,16,z2,base,H,[23,36],2.3);wallZ(16,-206,-192,base,H);wallZ(30,-206,-192,base,H);
-  counter(-201,base,23,2.8,.86);bench(-197,base,19,3.1);counter(-201,base,36,2.5,.83);bed(-196.5,base,39,blue);bed(-196.5,base,32.3,carpet);
-  for(const z of [23,36,-83])lamp(-198,upper-.29,z);
+  wallX(-206,16,z2,base,H);openingX(-192,16,z2,base,H,[23,36],2.3);
+  wallZ(16,-206,-192,base,H);wallZ(30,-206,-192,base,H);
+  b(-199,base+.018,23,13.68,.025,13.68,aisle);
+  counter(-201,base,23,3.4,.99);
+  console(-202.08,base+1.01,22.97);
+  seat(-197,base,18.95,3.1,.79,1,coral);
+  table(-197,base,20.25,1.65,.6);
+  stowage(-202.90,base,16.62,4.6,1,'supplies');
+  lockers(-202.52,base,29.43,5,-1);
+  cabinFeature(-197,base,16.21,4.26,1,upholstery);
+  ceilingBay(-199.1,upper-.29,23.1,6.37,4.2,0xffe1b4);
+  b(-199,base+.019,36,13.64,.028,11.68,cabinFloors[1]);
+  counter(-201,base,36,2.5,.83);
+  bed(-196.5,base,39.95,blue);bed(-196.5,base,32.3,carpet);
+  for(const x of [-196.5,-200])cabinFeature(x,base,30.19,2.62,1,blue);
+  lockers(-203.35,base,30.61,5,1);
+  table(-202.35,base,40.16,2.76,.75);
+  seat(-202.35,base,38.97,2.30,.64,1,blue,false);
+  ceilingBay(-198.3,upper-.29,35.85,6.4,3.1,0xffe2b1);
 
   // Upper deck slab has a true stair well. The stair is a single graded walk surface;
   // tread strips add geometry without changing the continuous collision.
@@ -393,19 +503,46 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   });
   for(const p of patches)slab(p.x1,p.x2,p.z1,p.z2,upper,m.concrete);
   const g=(upper-base)/(stairHigh-stairLow);incline(stairX1,stairX2,stairHigh,stairLow,2,stairLow,base,g,navy);
-  for(let z=stairHigh+.22;z<stairLow;z+=.52)b(-202,base+(z-stairLow)*g+.025,z,3.65,.025,.10,safety);for(const x of [stairX1+.07,stairX2-.07]){strut(group,teal,new THREE.Vector3(x,upper+.87,stairHigh),new THREE.Vector3(x,base+.87,stairLow),.075);}
+  for(let z=stairHigh+.22;z<stairLow;z+=.52)b(-202,base+(z-stairLow)*g+.025,z,3.65,.025,.10,safety);
+  for(const x of [stairX1+.07,stairX2-.07])slopedHandrail(x,stairLow,stairHigh,base,g);
   for(const x of [stairX1,stairX2])rail(x,stairHigh+.1,x,stairLow,upper,true);rail(stairX1,stairLow,stairX2,stairLow,upper);
   const bowGrade=(upper-base)/(bowStair.z1-bowStair.z2);incline(bowStair.x1,bowStair.x2,bowStair.z1,bowStair.z2,2,bowStair.z2,base,bowGrade,navy);
   for(let z=bowStair.z1+.22;z<bowStair.z2;z+=.52)b((bowStair.x1+bowStair.x2)/2,base+(z-bowStair.z2)*bowGrade+.025,z,3.6,.025,.10,safety);
+  slopedHandrail(bowStair.x1+.07,bowStair.z2,bowStair.z1,base,bowGrade);
   rail(bowStair.x1,bowStair.z1+.1,bowStair.x1,bowStair.z2,upper,true);
   rail(bowStair.x2,bowStair.z1+.1,bowStair.x2,bowStair.z2,upper);rail(bowStair.x1,bowStair.z2,bowStair.x2,bowStair.z2,upper);
   for(const x of [x1,x2])rail(x+.03*(x===x1?1:-1),z1,x+.03*(x===x1?1:-1),z2,upper);for(const z of [z1,z2])rail(x1,z,x2,z,upper);
   for(let z=-65;z<4;z+=5){b(-188.75,upper+.009,z,.075,.018,3.8,teal);if(z%2===0)lamp(-188.6,upper-.26,z);}
   // Upper lookout, shaded service room, deck seats and a closed bridge silhouette.
-  const ux1=-203,ux2=-193,uz1=-65,uz2=-54;wallX(ux1,uz1,uz2,upper,2.85);openingX(ux2,uz1,uz2,upper,2.85,[-59],2.2);wallZ(uz1,ux1,ux2,upper,2.85);wallZ(uz2,ux1,ux2,upper,2.85);slab(ux1-.15,ux2+.15,uz1-.15,uz2+.15,upper+2.95,white);counter(-199,upper,-59,2.0,.7);lamp(-198.5,upper+2.67,-59);
-  counter(-192.8,upper,-19,1.8,.74);for(const z of [-44,-38,-32,-26])bench(-197,upper,z,3.1,.74);for(const z of [-47,-23]){solid(-204.9,upper+1.27,z,.15,2.54,.15,teal);solid(-190.5,upper+1.27,z,.15,2.54,.15,teal);}
+  const ux1=-203,ux2=-193,uz1=-65,uz2=-54;
+  windowWall(ux1,uz1,uz2,upper,2.85,[-61.9,-56.9],2.45);
+  openingX(ux2,uz1,uz2,upper,2.85,[-59],2.2);
+  wallZ(uz1,ux1,ux2,upper,2.85);wallZ(uz2,ux1,ux2,upper,2.85);
+  slab(ux1-.15,ux2+.15,uz1-.15,uz2+.15,upper+2.95,white);
+  b(-198,upper+.019,-59.5,9.63,.025,10.62,serviceTile);
+  counter(-199,upper,-59,2.58,.79);
+  console(-199.78,upper+1.012,-59.02);
+  stowage(-199.64,upper,-64.43,4.85,1,'supplies');
+  lockers(-197.8,upper,-54.59,5,-1);
+  stowage(-201.62,upper,-54.63,2.25,-1,'linen');
+  ceilingBay(-197.65,upper+2.62,-59.5,4.40,3.81,0xc7f0ec);
+
+  counter(-192.8,upper,-19,1.8,.74);
+  b(-197.7,upper+.017,-35,13.6,.023,24,blueDeck);
+  for(const z of [-42.6,-34.9,-27.2]){
+    seat(-197.75,upper,z-1.65,3.1,.78,1,blue);
+    table(-197.75,upper,z,1.85,.73);
+    seat(-197.75,upper,z+1.65,3.1,.78,-1,upholstery);
+    planter(-203.98,upper,z-.70,1.17,.71);
+  }
+  for(const x of [-204.9,-190.5])for(const z of [-47,-39,-31,-23])
+    solid(x,upper+1.29,z,.17,2.58,.20,teal,.017);
   for(const z of [-59,-35,-9]){const ring=mesh(group,new THREE.TorusGeometry(.36,.08,8,24),coral);ring.rotation.y=Math.PI/2;ring.position.set(x2-.16,upper+.72,z);for(const dz of [-.32,.32])b(x2-.16,upper+.72,z+dz,.18,.12,.12,white,.02);}
-  b(-197.7,upper+2.66,-35,14.7,.18,24.5,white,.05);for(let z=-45;z<-24;z+=3.8)b(-197.7,upper+2.54,z,14.3,.06,.12,teal);
+  solid(-197.7,upper+2.66,-35,14.7,.18,24.5,white,.05);
+  for(const z of [-46.96,-39,-31,-23.04]){
+    b(-197.7,upper+2.54,z,14.5,.095,.19,navy,.014);
+    b(-197.7,upper+2.475,z,9.4,.038,.066,light,.006);
+  }
   // Higher bridge and distinctive profile, with navigation glass rather than signage.
   solid(-209,upper+2.5,-86.5,27,4.9,8.0,white,.22);b(-209,upper+3.5,-90.53,23,1.55,.08,blue,.04);b(-209,upper+3.87,-82.44,23,1.4,.08,glass,.05);
   for(const x of [-220,-215,-210,-205,-200])b(x,upper+3.5,-90.6,.15,1.65,.09,white);
@@ -515,10 +652,26 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
   slab(ax,cx,az,cz,sun,m.concrete);slab(-224,ax,25,cz,sun,m.concrete);
   const sunGrade=(sun-upper)/15;incline(-224,ax,10,25,2,10,upper,sunGrade,navy);
   for(let z=10.25;z<25;z+=.52)b(-222,upper+(z-10)*sunGrade+.025,z,3.65,.025,.1,safety);
-  for(const x of [-224,ax]){strut(group,teal,new THREE.Vector3(x,upper+1,10),new THREE.Vector3(x,sun+1,25),.08);}
   rail(-224,25,-224,cz,sun);rail(-224,cz,cx,cz,sun);rail(cx,az,cx,cz,sun);rail(ax,az,cx,az,sun);rail(ax,az,ax,25,sun);
-  counter(-211,sun,33,2.4,.9);for(const x of [-216,-201])for(const z of [19,36])bench(x,sun,z,2.9,.8,false);
-  for(const z of [18,37])for(const x of [-217,-196])solid(x,sun+1.25,z,.17,2.5,.17,navy);b(-206.5,sun+2.58,18,22,.17,2.3,white,.04);b(-206.5,sun+2.58,37,22,.17,2.3,white,.04);
+  for(const x of [-224,ax])slopedHandrail(x,10,25,upper,sunGrade);
+  counter(-211,sun,33,2.4,.9);
+  for(const [z,facing] of [[17.85,1],[36.63,-1]]){
+    b(-206.55,sun+.025,z,23.9,.037,3.9,deck);
+    solid(-206.5,sun+2.55,z,22.15,.16,2.46,white,.04);
+    for(const x of [-217,-206.5,-196]){
+      solid(x,sun+1.26,z+facing*.84,.18,2.52,.19,navy,.022);
+      b(x,sun+2.45,z,.19,.15,2.44,teal,.021);
+    }
+    for(const x of [-214,-202]){
+      seat(x,sun,z-facing*.58,2.9,.8,facing,blue);
+      table(x,sun,z+facing*.93,1.48,.67);
+    }
+  }
+  for(const z of [23,29,35])for(const x of [-218.55,-194.15])deckLight(x,sun,z);
+  planter(-195.25,sun,26.66,1.27,.94);
+  planter(-217.78,sun,31.50,1.32,.90);
+  seat(-196.85,sun,31.60,2.35,.78,1,upholstery);
+  table(-196.85,sun,32.92,1.38,.64);
   // Covered rescue craft hang outside the outer railing; deck equipment is real volume.
   for(const z of [-41,3,33]){b(x1-1.7,upper+.6,z,2.6,1.4,7.8,coral,.34);b(x1-1.7,upper+1.32,z,2.65,.25,7.5,white,.10);for(const dz of [-3,3])strut(group,m.zinc,new THREE.Vector3(x1,upper+2.6,z+dz),new THREE.Vector3(x1-1.7,upper+1.45,z+dz),.11);}
   for(const z of [-79,-31,29]){solid(-187.65,upper+3.0,z,2.45,1.23,6.7,coral,.31);b(-187.65,upper+3.67,z,2.5,.19,6.35,white,.09);for(const dz of [-2.7,2.7]){solid(-186.54,upper+2.25,z+dz,.12,4.5,.16,navy);strut(group,m.zinc,new THREE.Vector3(-186.54,upper+4.42,z+dz),new THREE.Vector3(-187.65,upper+3.71,z+dz),.09);}}
@@ -526,9 +679,23 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
 
   // Landside terminal: distinctive glass-fronted waiting hall with two portals.
   const tx1=-153,tx2=-122,tz1=-96,tz2=-73;
-  wallX(tx1,tz1,tz2,0,3.8,white);wallX(tx2,tz1,tz2,0,3.8,white);openingZ(tz1,tx1,tx2,0,3.8,-137.5,4.5,white);openingZ(tz2,tx1,tx2,0,3.8,-137.5,4.5,white);
-  b(-137.5,.016,-84.5,30.6,.035,22.7,carpet);solid(-137.5,4.0,-84.5,32,.4,24.0,white,.055);b(-137.5,4.36,-84.5,33,.3,24.7,teal,.08);for(const z of [tz1,tz2])for(const x of [-149,-145,-130,-126])b(x,2.35,z+(z===tz1?-.105:.105),3.1,1.8,.035,blue);
-  counter(-149,0,-83,3.3,.9);counter(-128,0,-90,3.6,.9);for(const z of [-90,-86,-80,-77]){bench(-144,0,z,3.1);bench(-131,0,z,3.1);}for(const x of [-147,-128])for(const z of [-91,-79])lamp(x,3.75,z);
+  for(const x of [tx1,tx2])windowWall(x,tz1,tz2,0,3.8,[-92.3,-86.9,-81.7,-76.6],3.45);
+  openingZ(tz1,tx1,tx2,0,3.8,-137.5,4.5,white);openingZ(tz2,tx1,tx2,0,3.8,-137.5,4.5,white);
+  b(-137.5,.016,-84.5,30.6,.035,22.7,serviceTile);
+  b(-137.5,.046,-84.5,4.25,.018,22.66,aisle);
+  solid(-137.5,4.0,-84.5,32,.4,24.0,white,.055);b(-137.5,4.36,-84.5,33,.3,24.7,teal,.08);
+  counter(-149,0,-83,3.3,.9);
+  counter(-128,0,-90,3.6,.9);console(-129.13,1.013,-90);
+  for(const x of [-144,-131])for(const z of [-87,-78.2]){
+    seat(x,0,z-1.22,3.1,.78,1,blue);
+    seat(x,0,z+1.22,3.1,.78,-1,upholstery);
+    table(x,0,z,1.66,.63);
+  }
+  for(const z of [-94.9,-74.27])for(const x of [-144.8,-130.8])planter(x,0,z,1.55,.63);
+  stowage(-149,0,-94.9,4.56,1,'crates');
+  lockers(-126.2,0,-74.16,4,-1);
+  for(const x of [-144.5,-137.5,-130.5])for(const z of [-90.2,-78.6])
+    ceilingBay(x,3.69,z,3.32,5.88,0xe0fff2);
   for(const x of [-150,-146,-129,-125])b(x,.02,-71.7,.18,.025,2.5,safety);
   // Repair shed has open frontage and an independent work surface.
   const rx1=-169,rx2=-158,rz1=19,rz2=35;wallX(rx1,rz1,rz2,0,3.2,navy);wallX(rx2,rz1,rz2,0,3.2,navy);wallZ(rz2,rx1,rx2,0,3.2,navy);for(const x of [rx1+.25,rx2-.25])solid(x,1.6,rz1,.27,3.2,.30,navy);solid(-163.5,3.34,27,11.8,.25,16.7,teal);counter(-166,0,31.4,2.4,.95);for(const z of [24,27,33])solid(-168.25,.62,z,.82,1.24,.85,navy,.045);

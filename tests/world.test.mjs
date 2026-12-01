@@ -668,6 +668,39 @@ test('open container side walls lead to the real roof when the roof is clear', (
     'the bottom of a directly stacked pair has no roof clearance');
 });
 
+test('loose shipping containers across the wharf and freight yards can be climbed from all four faces',()=>{
+  const containers=[
+    [-143,-.8,15],[-135,-.8,15],[-143,-.8,4],[-135,-.8,-1],[-135,-.8,-31],
+    [-23,0,23,true],[-18,0,-28],[3,0,26,true],[12,0,26,true],
+  ];
+  for(const [x,y,z,rotated] of containers)for(const axis of [0,2])for(const side of [-1,1]){
+    const feet=[x,y,z];
+    const shortSide=rotated?axis===2:axis===0;
+    feet[axis]+=side*((shortSide?2.44:6.06)/2+.46);
+    const yaw=axis===0?side*Math.PI/2:side>0?0:Math.PI;
+    const actor=createPlayer(new PerspectiveCamera(),map,{id:'cargo-audit',position:feet,yaw});
+    const step=(jumpPressed=false)=>actor.move(1/60,{strafe:0,forward:0,running:false,lookX:0,lookY:0,jumpPressed},false);
+    step(true);for(let i=0;i<5;i++)step();
+    step(true);for(let i=0;i<57;i++)step();
+    assert.ok(actor.grounded&&Math.abs(actor.feet[1]-(y+2.59))<.001,`${x}, ${z}, axis ${axis}, side ${side}`);
+  }
+});
+
+test('the seafarers inn grade has continuous side guards with a safe inbound vault', () => {
+  for (const [edge, inward] of [[97.8, 1], [103.8, -1]]) {
+    const z = 144.38;
+    const y = terrainHeight(100.8, z);
+    const inside = [edge + inward * 1.2, y, z];
+    const towardEdge = [-inward, 0, 0];
+    const stopped = map.moveBody(inside, -inward * 2, 0, 0, radius, height);
+    assert.ok((stopped[0] - edge) * inward > .36);
+    assert.equal(map.climbLedge(inside, towardEdge, radius, height, true), null, 'no landing on the drop side');
+    const airborne = [edge - inward * .46, .95, z];
+    const ledge = map.climbLedge(airborne, [inward, 0, 0], radius, height);
+    assert.ok(ledge && Math.abs(ledge.landing[1] - y) < .001, 'the grade beyond the rail supports the vault');
+  }
+});
+
 test('the archive staircase glass rail can be grabbed and crossed onto the second floor', () => {
   const x = 198.5, z = -146.5, yaw = 127 * Math.PI / 180;
   const floor = map.groundHeight([x, archiveUpperY - .1, z], radius);

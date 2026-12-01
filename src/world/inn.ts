@@ -85,14 +85,20 @@ export function buildInn(root: THREE.Group, m: Materials, solids: Solid[], solid
     const high = approach.northY > approach.southY ? approach.minZ : approach.maxZ;
     const low = high === approach.minZ ? approach.maxZ : approach.minZ;
     const end = high + (low - high) * .73;
-    for (const x of [approach.minX+.12,approach.maxX-.12]) {
+    for (const x of [approach.minX,approach.maxX]) {
       const at = (z:number, rail:number) => new THREE.Vector3(x,gradeHeight(approach,z)+rail,z);
       strut(root,m.zinc,at(high,.86),at(end,.86),.077);
       strut(root,pine,at(high,.18),at(end,.18),.095);
       for (const t of [0,.25,.5,.75,1]) {
         const z=high+(end-high)*t;
-        solid([x,gradeHeight(approach,z)+.43,z],[.10,.86,.10],m.steel,.018);
+        box(root,m.steel,.10,.86,.10,x,gradeHeight(approach,z)+.43,z,.018);
       }
+      solids.push({
+        min:[x-.05,-.90,Math.min(high,end)],max:[x+.05,0,Math.max(high,end)],
+        slope:{axis:2,start:approach.minZ,height:approach.northY+.90,
+          gradient:(approach.southY-approach.northY)/(approach.maxZ-approach.minZ)},
+        vaultAcross:true,
+      });
     }
   }
   for (const [z,face] of [[112.78,-1],[137.25,1]] as const) {

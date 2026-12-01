@@ -24,7 +24,76 @@ try{
   const tick=(n=2,render=false)=>page.evaluate(([n,render])=>window.tickHarbor(n,render),[n,render]),state=()=>page.evaluate(()=>raidQA.state());
   const pose=async (p,yaw=0,pitch=0)=>{await page.evaluate(([p,y,t])=>raidQA.pose(p,y,t),[p,yaw,pitch]);await tick();};
   const screenshot=async (name)=>{await tick(1,true);await page.screenshot({path:path.join(output,name+'.jpg'),quality:87,timeout:90000});};
+  async function checkClimb(name,feet,yaw,top){
+    await pose(feet,yaw);
+    const jump=async()=>{await page.keyboard.down('Space');await tick(1);await page.keyboard.up('Space');};
+    await jump();await tick(3);await jump();
+    for(let i=0;i<14&&(await state()).stance!=='climb';i++)await tick(1);
+    assert.equal((await state()).stance,'climb',name);
+    await tick(6);await screenshot('grab-'+name);
+    await tick(45);
+    const landed=await state();
+    assert.ok(landed.grounded&&Math.abs(landed.feet[1]-top)<.02,JSON.stringify(landed.feet));
+    assert.ok(Math.hypot(landed.feet[0]-feet[0],landed.feet[2]-feet[2])>.9,name);
+    checks.push({[name]:landed.feet});
+  }
   await page.goto('http://127.0.0.1:4173/?qa=1&seed=42',{timeout:90000});await page.locator('#primary:enabled').waitFor({timeout:90000});await page.locator('#primary').evaluate(button=>button.click());await page.waitForFunction(()=>raidQA.state().locked,undefined,{polling:25,timeout:90000});await tick();
+  if(process.argv.includes('--audit')){
+    const views=[
+      ['ship-reception',[-192.9,.7,-60.6],[-201,-64]],
+      ['ship-cabin-a',[-195,.7,-49.55],[-202.8,-52.7]],
+      ['ship-cabin-b',[-195,.7,-41.55],[-202.8,-44.7]],
+      ['ship-cabin-c',[-195,.7,-33.55],[-201,-36.7]],
+      ['ship-cabin-d',[-214.5,.7,-51.2],[-222.3,-57.2]],
+      ['ship-cabin-e',[-214.5,.7,-34],[-222.3,-41.2]],
+      ['ship-galley',[-214.55,.7,-84],[-224,-86.8]],
+      ['ship-dining',[-213.6,.7,-67],[-224.6,-67]],
+      ['ship-lounge',[-192.8,.7,-21.85],[-201,-25]],
+      ['ship-theater',[-213,.7,-16],[-224,-16]],
+      ['ship-medical',[-193.85,.7,-9],[-196.9,-10.9]],
+      ['ship-luggage',[-194,.7,1.5],[-198,-.8]],
+      ['ship-laundry',[-213.7,.7,7],[-220,10]],
+      ['ship-crew-mess',[-213.7,.7,25],[-222,27.6]],
+      ['ship-bulk-storage',[-213.7,.7,37],[-221,35.2]],
+      ['ship-forward-lounge',[-192.6,.7,-83],[-198.8,-86.8]],
+      ['ship-aft-office',[-194,.7,23],[-201.1,23.3]],
+      ['ship-aft-quarters',[-194,.7,36],[-199.1,33.8]],
+      ['ship-midship-stair',[-202,.7,1.7],[-202,-10]],
+      ['ship-bow-stair',[-188,.7,-71.4],[-188,-85]],
+      ['ship-upper-service',[-194.5,4.1,-59],[-200.8,-60]],
+      ['ship-upper-promenade',[-188.4,4.1,-23],[-199.4,-35]],
+      ['ship-upper-library',[-222.2,4.1,-62.9],[-224.2,-53]],
+      ['ship-upper-cafe',[-212.3,4.1,-32.8],[-224,-33]],
+      ['ship-upper-ballroom',[-197.3,4.1,22],[-215,25.3]],
+      ['ship-upper-fitness',[-197.6,4.1,34],[-211.4,31.5]],
+      ['ship-sun-deck',[-221.5,7.65,27.3],[-200.5,28.9]],
+      ['port-terminal',[-138.8,0,-77.1],[-136,-89]],
+      ['port-cargo-and-crane',[-126.3,1.2,27],[-148,15]],
+      ['logistics-warehouse',[-5.7,.4,18.7],[-.3,6.5]],
+      ['north-customs',[-129.2,8,-179],[-145,-176.5]],
+      ['east-plant', [140.5,3.2,-38],[120,-52]],
+      ['research-entry',[40.5,10,-139],[31,-161]],
+      ['research-b1',[40.5,4.5,-153.5],[33.2,-165]],
+      ['south-inn-approach',[90,0,142.18],[102.5,140]],
+      ['south-pharmacy',[-66,1.6,143.2],[-72,135.5]],
+      ['south-residence',[-129,residentialPad.height,134.5],[-140,134.5]],
+    ];
+    for(const [name,feet,[x,z]] of views){
+      await pose(feet,Math.atan2(feet[0]-x,feet[2]-z),-.065);
+      await screenshot(name);
+    }
+    await checkClimb('seafarers-inn-side-rail',[97.34,0,144.38],-Math.PI/2,1.302);
+    await checkClimb('residential-stair-rail',[-139.35,residentialPad.height+3.2*8.35/11,132.17],Math.PI,residentialPad.height+3.2);
+    const rampZ=20.42, rampY=4.1+(rampZ-10)*(7.65-4.1)/15;
+    await pose([-222,rampY,rampZ],Math.PI/2);
+    await page.keyboard.down('w');await tick(48);await page.keyboard.up('w');
+    const guarded=await state();
+    assert.ok(guarded.grounded&&guarded.feet[0]>-223.65,JSON.stringify(guarded.feet));
+    checks.push({sunRampGuard:guarded.feet});
+    assert.deepEqual(errors,[]);
+    await writeFile(path.join(output,'report.json'),JSON.stringify({views,checks,errors,pointerLock:'simulated'},null,2));
+    console.log(`Captured ${views.length} scene audit views.`);
+  }else{
   // Viewpoints use the QA camera for visual evidence only. Travel below uses normal
   // movement input, without teleporting across the bridge or staircase.
   await pose([-164,0,-54],Math.PI/2,.06);await screenshot('01-shore-ship');
@@ -61,17 +130,8 @@ try{
     ['cold-chain-slope',[25.57,0,15],-Math.PI/2,15*3.6/22],
     ['open-container-side',[-144.7,-.8,15],-Math.PI/2,1.79],
   ]) {
-    await pose(feet,yaw);
-    const jump=async()=>{await page.keyboard.down('Space');await tick(1);await page.keyboard.up('Space');};
-    await jump();await tick(3);await jump();
-    for(let i=0;i<14&&(await state()).stance!=='climb';i++)await tick(1);
-    assert.equal((await state()).stance,'climb',name);
-    await tick(6);await screenshot('29-grab-'+name);
-    await tick(45);
-    const landed=await state();
-    assert.ok(landed.grounded&&Math.abs(landed.feet[1]-top)<.02,JSON.stringify(landed.feet));
-    assert.ok(landed.feet[0]>feet[0]+.9,name);
-    checks.push({[name]:landed.feet});
+    await checkClimb(name,feet,yaw,top);
   }
   assert.deepEqual(errors,[]);await writeFile(path.join(output,'report.json'),JSON.stringify({checks,errors,pointerLock:'simulated'},null,2));console.log('Harbor/Civic browser: bridges, three decks, grade and scene views passed.');
+  }
 }finally{await browser.close();}

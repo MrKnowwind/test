@@ -86,7 +86,17 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
   function bed(x:number,y:number,z:number,mat=sage){solid(x,y+.26,z,1.4,.52,2.1,slate,.03);b(x,y+.60,z,1.35,.16,2.03,cream,.05);b(x,y+.72,z+.33,1.32,.08,1.26,mat,.03);b(x,y+.77,z-.62,1.24,.16,.52,cream,.04);}
   function lamp(x:number,y:number,z:number){b(x,y,z,1.3,.08,.22,light,.02);const l=new THREE.PointLight(0xe5f6dd,22,8,1.7);l.position.set(x,y-.15,z);group.add(l);}
   function ramp(x1:number,x2:number,z1:number,z2:number,axis:0|2,start:number,y:number,grade:number){const slope:Slope={axis,start,height:y,gradient:grade};const g=new THREE.BoxGeometry(x2-x1,.18,z2-z1);g.translate((x1+x2)/2,-.09,(z1+z2)/2);const p=g.getAttribute('position');for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+y+((axis===0?p.getX(i):p.getZ(i))-start)*grade);g.computeVertexNormals();mesh(group,g,slate);solids.push({min:[x1,-.18,z1],max:[x2,0,z2],floor:true,walkSurface:true,slope,surface:'concrete'});}
-  function rail(x1:number,z1:number,x2:number,z2:number,y:number,vaultAcross?:true){const a=new THREE.Vector3(x1,y+1,z1),c=new THREE.Vector3(x2,y+1,z2);strut(group,m.zinc,a,c,.07);const n=Math.max(1,Math.ceil(a.distanceTo(c)/2));for(let i=0;i<=n;i++){const p=a.clone().lerp(c,i/n);b(p.x,y+.5,p.z,.07,1,.07,m.zinc);}solids.push({min:[Math.min(x1,x2)-.04,y,Math.min(z1,z2)-.04],max:[Math.max(x1,x2)+.04,y+1,Math.max(z1,z2)+.04],vaultAcross});}
+  function rail(x1:number,z1:number,x2:number,z2:number,y:number,vaultAcross?:true,railHeight=1){
+    const a=new THREE.Vector3(x1,y+railHeight-.035,z1),c=new THREE.Vector3(x2,y+railHeight-.035,z2);
+    strut(group,m.zinc,a,c,.07);
+    const n=Math.max(1,Math.ceil(a.distanceTo(c)/2));
+    for(let i=0;i<=n;i++){
+      const p=a.clone().lerp(c,i/n);
+      b(p.x,y+railHeight/2,p.z,.07,railHeight,.07,m.zinc);
+    }
+    solids.push({min:[Math.min(x1,x2)-.04,y,Math.min(z1,z2)-.04],
+      max:[Math.max(x1,x2)+.04,y+railHeight,Math.max(z1,z2)+.04],vaultAcross});
+  }
 
   // N1: inspection hall on the actual eight metre terrace, broad public entrances,
   // low glass clerestory and separated office furnishings.
@@ -104,11 +114,18 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
     mesh(group,finish,material,(nx1+nx2)/2,y+.028,(nz1+nz2)/2);
   }
   entryX(nx1,nz1,nz2,y,4.8,-179,3.6,slate);entryX(nx2,nz1,nz2,y,4.8,-179,3.6,cream);
-  wallZ(nz1,nx1,nx2,y,4.8,cream);wallZ(nz2,nx1,nx2,y,4.8,cream);
+  const clerestory=new THREE.MeshStandardMaterial({color:0x9cccd1,roughness:.26,transparent:true,opacity:.22,depthWrite:false});
+  for(const z of [nz1,nz2]){
+    wallZ(z,nx1,nx2,y,2.90,cream);
+    wallZ(z,nx1,nx2,y+4.08,.72,cream);
+    solid(-140,y+3.49,z,nx2-nx1,1.18,.08,clerestory).castShadow=false;
+    for(const x of [-152,-148,-144,-140,-136,-132,-128])b(x,y+3.49,z,.125,1.21,.23,slate,.02);
+    for(const h of [2.9,4.08])b(-140,y+h,z,nx2-nx1-.23,.092,.25,slate,.02);
+    b(-140,y+.53,z+(z===nz1?.13:-.13),nx2-nx1-.24,1.0,.045,slate);
+  }
   solid(-140,y+4.97,-179,27.1,.32,23.4,slate,.045);
   const canopy=b(-140,y+5.43,-179,27.8,.34,24.0,purple,.08);canopy.rotation.x=.045;
   for(const z of [-187,-181,-175]){b(nx2+.13,y+3.45,z,.045,1.1,4.7,glass,.035);b(nx1-.13,y+3.45,z,.045,1.1,4.7,glass,.03);}
-  for(const x of [-149,-143,-137,-131])for(const z of [nz1,nz2])b(x,y+3.4,z+(z===nz1?-.13:.13),4.6,1.15,.045,glass,.04);
   for(const x of [nx1,nx2]){for(const [a,c] of [[nz1,-181],[-177,nz2]]){b(x+(x===nx1?-.13:.13),y+.49,(a+c)/2,.08,.88,c-a,slate);for(let z=a+1;z<c-.5;z+=2.8)b(x+(x===nx1?-.17:.17),y+1.94,z,.085,2.12,.13,slate);}b(x+(x===nx1?-.85:.85),y+3.54,-179,2.8,.18,5.1,purple,.06);}
   counter(-149,y,-179,3.5,1.1);counter(-136,y,-185,3.4,.95);for(const x of [-146,-138,-132])seat(x,y,-172.1,3.1,blue);
   wallX(-143.2,nz1,-182.7,y,3.18,cream);
@@ -119,6 +136,21 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
   for(const x of [-141.6,-139.25]) {
     solid(x,y+1.03,-188.9,1.82,2.06,.92,slate,.04);
     for(const h of [.46,.98,1.48])b(x,y+h,-188.39,1.61,.13,.10,wood,.015);
+    for(const [j,level] of [.55,1.07,1.57].entries())for(const dx of [-.52,0,.52])
+      b(x+dx,y+level+.16,-188.31,.36,.30,.19,j===1?sand:cream,.022);
+  }
+  for(const x of [-141.3,-134.9]){
+    const z=-174.25;
+    solid(x,y+.46,z,3.28,.92,1.02,slate,.064);
+    b(x,y+.945,z,3.42,.075,1.06,m.zinc,.022);
+    b(x,y+.990,z,2.7,.029,.71,m.rubber,.014);
+    for(const dx of [-.64,0,.64])b(x+dx,y+1.06,z-.13,.50,.14,.52,blue,.027);
+    b(x+1.05,y+1.23,z+.32,.34,.41,.10,slate,.038);
+    b(x+1.05,y+1.25,z+.258,.25,.24,.029,light,.014);
+  }
+  for(const z of [-186.4,-171.55])for(const x of [-149,-140,-131]){
+    b(x,y+4.66,z,5.36,.11,1.17,slate,.027);
+    b(x,y+4.587,z,4.85,.038,.58,light,.015);
   }
   lamp(-135.5,y+2.83,-186.15);
   for(const x of [-147,-140,-133])for(const z of [-185.7,-173.6])lamp(x,y+4.60,z);
@@ -174,13 +206,24 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
     }else if(i===1){
       counter(-130,0,z+2.65,3.8,1.0,cream);solid(-139,.4,z+2.2,2.0,.8,1.1,wood,.045);b(-130.7,1.015,z+2.65,.70,.065,.53,slate,.04);cylinder(group,m.zinc,.065,.36,-130.7,1.17,z+2.92,12);b(-130.7,1.33,z+2.77,.085,.075,.33,m.zinc,.025);for(const dx of [-.40,.38])cylinder(group,m.rubber,.16,.045,-129.15+dx,1.03,z+2.65,16);
       solid(-133.45,.98,z+3.25,.91,1.96,.92,cream,.07);b(-132.96,1.27,z+3.25,.08,.62,.07,m.zinc,.02);
+      b(-130.1,1.48,c-.138,3.71,.91,.065,accent,.014);
+      for(const dx of [-1.34,-.46,.46,1.34]) {
+        solid(-130.1+dx,2.38,c-.41,.83,.63,.58,wood,.036);
+        b(-130.1+dx,2.33,c-.721,.34,.043,.065,m.zinc,.012);
+      }
+      for(const dx of [-.51,.52]){
+        cylinder(group,cream,.14,.026,-139+dx,.83,z+2.2,18);
+        cylinder(group,glass,.064,.13,-138.79+dx,.884,z+2.2,13);
+      }
     }else{
       counter(-136,0,z+2.5,3.1,.75,blue);seat(-130,0,z+2.35,2.3,brick);b(-136,1.27,z+2.49,.12,.56,.08,slate);b(-136,1.62,z+2.43,1.0,.65,.12,slate,.04);b(-136,1.62,z+2.35,.85,.51,.025,glass,.03);b(-135.8,1.03,z+2.09,.72,.06,.21,m.zinc,.02);
     }
     const stairA=a+.25,stairC=a+2.7,stairStart=-131,stairEnd=-142,grade=f/(stairEnd-stairStart);
     ramp(stairEnd,stairStart,stairA,stairC,0,stairStart,0,grade);for(let x=stairEnd+.25;x<stairStart;x+=.46)b(x,(x-stairStart)*grade+.025,(stairA+stairC)/2,.09,.026,2.19,m.safety);
     slab(x1,stairEnd,a,c,f);slab(stairStart,x2,a,c,f);slab(stairEnd,stairStart,stairC,c,f);slab(stairEnd,stairStart,a,stairA,f);
-    rail(stairEnd,stairC,stairStart,stairC,f);rail(stairStart,stairA,stairStart,stairC,f);
+    // The lower rail leaves standing capsule clearance beneath the residential ceiling.
+    rail(stairEnd,stairC,stairStart,stairC,f,true,.92);
+    rail(stairStart,stairA,stairStart,stairC,f,undefined,.92);
     // Separate upstairs sleeping/study furnishings.
     wallX(x1,a,c,f,2.85,exterior);wallX(x2,a,c,f,2.85,exterior);wallZ(a,x1,x2,f,2.85,exterior);if(i===houses.length-1)wallZ(c,x1,x2,f,2.85,exterior);
     counter(-137,f,z,2.3,.8,accent);bed(-130.3,f,z+1.9,accent);if(i===1)bed(-134,f,z+2.05,sage);else if(i===2)seat(-130.5,f,z-1.8,2,blue);

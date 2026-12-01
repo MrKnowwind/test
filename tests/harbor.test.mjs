@@ -83,6 +83,15 @@ test('passenger dining and the upper cafe see across real glazing without exposi
   }
 });
 
+test('the sloping rails on the sun deck approach stop lateral falls between posts',()=>{
+  for(const z of [14.37,17.39,20.42,23.31]){
+    const y=shipLevels.upper+(z-10)*(shipLevels.sun-shipLevels.upper)/15;
+    const stopped=map.moveBody([-222,y,z],-4,0,0,radius,height);
+    assert.ok(stopped[0]>-223.65,`west ramp guard at z=${z}`);
+    assert.equal(map.climbLedge([-223.45,y,z],[-1,0,0],radius,height,true),null);
+  }
+});
+
 test('landside facilities have actual entrances, search surfaces and an upper office return route',()=>{
   view(walk([-137.5,0,-70],[[-137.5,-83],[-147,-83]]),'harbor-terminal-luggage');
   view(walk([-137.5,0,-70],[[-137.5,-92],[-128,-92]]),'harbor-terminal-desk');

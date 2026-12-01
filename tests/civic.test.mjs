@@ -62,3 +62,13 @@ test('each attached residence has a distinct accessible first and second floor',
 test('new civic inventory containers are attached to real support at the proper elevation',()=>{
   const raid=createRaid('civic-check',42,map);for(const t of civicInteractions){assert.ok(raid.containers.has(t.id),t.id);assert.ok(map.scene.getObjectByName(t.id),t.id);assert.ok(map.blockedDistance([t.position[0],t.position[1]+.3,t.position[2]],[0,-1,0],.8)!==null,t.id);}
 });
+
+test('the side rails of all three attached houses can be climbed onto their second floors',()=>{
+  const upper=residentialPad.height+3.2;
+  for(const {z} of houses){
+    const from=[-139.35,upper-.21,z-2.33];
+    assert.ok(map.bodyClear(from,radius,height));
+    const ledge=map.climbLedge(from,[0,0,1],radius,height);
+    assert.equal(ledge?.landing[1],upper,`house at z=${z}`);
+  }
+});
