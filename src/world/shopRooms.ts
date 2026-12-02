@@ -3,8 +3,9 @@ import type { EnemySpawn, MapInteraction, Vec3 } from '../contracts/demo.ts';
 import { box, cylinder } from './detail/geometry.ts';
 import { emissive, type Materials } from './detail/materialLibrary.ts';
 import type { Fixture } from './portLots.ts';
-import type { CaseKind } from '../raid/loot.ts';
+import type { CaseKind, Risk } from '../raid/loot.ts';
 import type { ItemId, Tag } from '../raid/catalog.ts';
+import { fixtureCase, type FixtureCase } from './caseFixtures.ts';
 
 export type Door = { id: string; x: number; z: number; alongX: boolean; label: string };
 export type ShopRooms = { doors: Door[]; cases: MapInteraction[]; occupants: EnemySpawn[] };
@@ -207,4 +208,26 @@ export function buildRoomFixture(root: THREE.Group, m: Materials, solid: BuildSo
 export function roomCase(id: string, role: Fixture, site: FixtureSite): MapInteraction {
   const [label,item,kind,tags] = stores[role];
   return { id, label, item, position: fixturePosition(site), kind: 'loot', quantity: 1, search:{kind,tags}, yaw:Math.atan2(-site.nx,-site.nz) };
+}
+
+const searchableFittings: Partial<Record<Fixture, readonly [CaseKind, ItemId, readonly Tag[], Risk]>> = {
+  rack:['cage','sealbag',['shipping','mechanical'],'outer'],
+  packing:['bin','sealbag',['shipping','personal'],'outer'],
+  files:['safe','manual',['documents','electronics'],'district'],
+  counter:['drawers','manual',['documents','personal'],'outer'],
+  bench:['tool','wrench',['mechanical','electronics'],'outer'],
+  lockers:['cabinet','sealbag',['personal','tactical'],'outer'],
+  bunks:['duffel','sealbag',['personal','provisions'],'outer'],
+  wash:['aid','medkit',['medical','mechanical'],'outer'],
+  testing:['panel','gauge',['electronics','research'],'district'],
+  laundry:['bin','sealbag',['personal','medical'],'outer'],
+  kitchen:['cold','sealbag',['provisions'],'outer'],
+};
+
+export function fittingCase(id:string, role:Fixture, site:FixtureSite):FixtureCase|undefined {
+  const plan=searchableFittings[role];
+  if(!plan)return;
+  const [kind,item,tags,risk]=plan;
+  const [x,,z]=fixturePosition(site);
+  return fixtureCase(id,kind,item,tags,[x,0,z],Math.atan2(-site.nx,-site.nz),risk);
 }

@@ -3,7 +3,7 @@ import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder } from './detail/geometry.ts';
 import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import { contactShade } from './detail/contactShade.ts';
-import { makeStorageCabinet } from './detail/caseModels.ts';
+import { fixtureCase, type FixtureCase } from './caseFixtures.ts';
 import {
   marketAprons, marketShops, parkingKiosk, parkingNorth, parkingPad, parkingSouth,
   pharmacy, pharmacyNorth, pharmacyPad, pharmacySouth,
@@ -12,7 +12,7 @@ import {
 type Builder=(at:Vec3,size:Vec3,material:THREE.Material,bevel?:number)=>THREE.Mesh;
 type Footprint={minX:number;maxX:number;minZ:number;maxZ:number};
 
-export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder) {
+export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder,searchable:FixtureCase[]) {
   const cream=finish(0xdfd7c1,'plaster'), blue=finish(0x527e9e,'metal'), orange=enamel(0xc78056);
   const green=finish(0x578678,'metal'), orchid=finish(0x807598,'metal'), glass=enamel(0x456677);
   const mint=emissive(0xc0ffe7,.6), amber=emissive(0xffdfa1,.52);
@@ -213,11 +213,8 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder) 
   solid([-60.85,py+.45,140.48],[1.22,.9,1.9],cream,.07);
   box(root,wallTile,1.10,.16,1.79,-60.85,py+.94,140.48,.060);
   box(root,finish(0xece4d9,'fabric'),.88,.12,.41,-60.85,py+1.067,139.90,.04);
-  solid([-60.08,py+.92,141.88],[.45,1.84,1.0],cream,0).visible=false;
-  const medicalCabinet=makeStorageCabinet(1,1.84,.45,2);
-  medicalCabinet.position.set(-60.08,py,141.88);
-  medicalCabinet.rotation.y=-Math.PI/2;
-  root.add(medicalCabinet);
+  searchable.push(fixtureCase('pharmacy-aid-station','aid','medkit',['medical'],
+    [-60.18,py,143.70],-Math.PI/2,'district'));
   for(const z of [133.25,137.84,142.35])light(-70.7,py+3.50,z,0xcff5ee);
   light(-66,py+3.50,141.25,0xddeff9);
 

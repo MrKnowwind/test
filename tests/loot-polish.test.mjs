@@ -5,6 +5,8 @@ import { itemSpecs } from '../src/raid/catalog.ts';
 import { makeLootModel } from '../src/presentation/lootModels.ts';
 import { makeCaseModel } from '../src/world/detail/caseModels.ts';
 import { caseTypes } from '../src/raid/loot.ts';
+import { fixtureSizes, isFixtureCase } from '../src/world/caseFixtures.ts';
+import { createPlayer, findInteraction } from '../src/player/controller.ts';
 import { createEnvironment, mapInteractions } from '../src/world/environment.ts';
 import { createFirstMap } from '../src/world/firstMap.ts';
 import { loosePoints } from '../src/world/loosePoints.ts';
@@ -45,7 +47,7 @@ test('each case class has distinguishable geometry and keeps its lid, door or dr
     assert.equal(c.open(),false);
     assert.equal(signature(c.root),opened);
   }
-  assert.equal(signatures.size,11);
+  assert.equal(signatures.size,Object.keys(caseTypes).length);
 });
 
 test('the depth-tested white outlines use normal/focused widths, hide after empty or distance and follow dropped items',()=>{
@@ -82,7 +84,7 @@ test('large exposed wall, soffit and fascia surfaces have no competing near-copl
 });
 test('outdoor resource sites are supported, varied, and seeded without changing original fixed containers',()=>{
   assert.equal(environment.outdoorLoot.length,30);
-  assert.equal(map.interactions.filter(t=>t.kind==='loot').length,203);
+  assert.equal(map.interactions.filter(t=>t.kind==='loot'&&!t.fixture).length,203);
   for(const s of environment.outdoorLoot){const d=map.blockedDistance(s.position,[0,-1,0],2);assert.ok(d!==null&&Math.abs(d-.12)<.01,s.id);}
   const generated=seed=>loosePoints(seed,mapInteractions,p=>map.blockedDistance(p,[0,-1,0],3),environment.outdoorLoot);
   assert.deepEqual(generated(42),generated(42));assert.notDeepEqual(generated(42),generated(43));
@@ -91,13 +93,60 @@ test('outdoor resource sites are supported, varied, and seeded without changing 
 });
 
 test('container geometry does not sink into physical furniture or walls',()=>{
-  addSearchContainers(map);
+  const visuals=addSearchContainers(map);
   for(const t of map.interactions.filter(t=>t.kind==='loot')){
     const o=map.scene.getObjectByName('container-'+t.id),b=new THREE.Box3().setFromObject(o);
     for(const s of environment.solids){
-      if(s.floor)continue;
+      if(s.floor||s.fixtureId===t.id)continue;
       const overlap=[0,1,2].map(k=>Math.min(b.max.getComponent(k),s.max[k])-Math.max(b.min.getComponent(k),s.min[k]));
       assert.ok(!overlap.every(n=>n>.015),t.id+' overlaps '+JSON.stringify(s));
+    }
+  }
+  for(const t of map.interactions.filter(t=>t.kind==='loot'||t.kind==='loose'))visuals.remove(t.id);
+  visuals.dispose();
+});
+
+test('each installed floor container can be aimed at, opened and kept out of its neighboring furniture',()=>{
+  const visuals=addSearchContainers(map);
+  const cases=map.interactions.filter(isFixtureCase);
+  assert.ok(cases.length>=60);
+  for(const t of cases){
+    const root=map.scene.getObjectByName('container-'+t.id);
+    const [x,y,z]=t.fixture, depth=fixtureSizes[t.search.kind][2];
+    const dx=Math.sin(t.yaw),dz=Math.cos(t.yaw);
+    const accessible=[.92,1.18,1.4].some(distance=>[-.46,0,.46].some(side=>{
+      const front=depth/2+distance;
+      const feet=[x+dx*front+dz*side,y,z+dz*front-dx*side];
+      if(!map.bodyClear(feet,.36,1.8))return false;
+      const eye=[feet[0],feet[1]+1.65,feet[2]];
+      const delta=t.position.map((n,i)=>n-eye[i]),length=Math.hypot(...delta);
+      return findInteraction(map,map.interactions,new Set(),eye,delta.map(n=>n/length))?.id===t.id;
+    }));
+    assert.ok(accessible,t.id);
+    visuals.open(t.id);
+    for(const part of root.children[0].children.filter(o=>o.name==='case-moving-part')){
+      const bounds=new THREE.Box3().setFromObject(part);
+      assert.ok(!environment.solids.some(s=>s.fixtureId!==t.id&&!s.floor&&!s.slope&&
+        [0,1,2].every(i=>Math.min(bounds.max.getComponent(i),s.max[i])-Math.max(bounds.min.getComponent(i),s.min[i])>.020)),t.id);
+    }
+  }
+  assert.equal(cases.filter(t=>t.id.startsWith('ship-cabin-a-')).length,1);
+  assert.ok(map.interactions.some(t=>t.id==='ship-cabin-a'&&!t.fixture));
+  for(const t of map.interactions.filter(t=>t.kind==='loot'||t.kind==='loose'))visuals.remove(t.id);
+  visuals.dispose();
+});
+
+test('all new climbing routes can connect their three steps under the actual controller',()=>{
+  assert.ok(environment.climbRoutes.length>=12);
+  for(const route of environment.climbRoutes){
+    const sign=route.direction[2];
+    const player=createPlayer(new THREE.PerspectiveCamera(),map,{id:route.id,position:route.from,yaw:sign>0?Math.PI:0});
+    const step=(jumpPressed=false,forward=0)=>player.move(1/60,{strafe:0,forward,running:false,lookX:0,lookY:0,jumpPressed},false);
+    for(let j=0;j<route.edges.length;j++){
+      if(j)for(let i=0;i<40&&(route.edges[j]-player.feet[2])*sign>.48;i++)step(false,1);
+      step(true);
+      for(let i=0;i<35;i++)step();
+      assert.ok(player.grounded&&Math.abs(player.feet[1]-route.tops[j])<.01,route.id+' step '+(j+1));
     }
   }
 });
@@ -117,10 +166,11 @@ test('fixed containers and every preplaced loose-loot site in 256 seeds rest on 
   const ray=new THREE.Raycaster();
   ray.far=.12;
   for(const t of placements.values()){
-    const [x,y,z]=t.position,probe=[x,y+(t.kind==='loot'?.16:0),z];
-    const support=map.blockedDistance(probe,[0,-1,0],1.76);
-    assert.notEqual(support,null,t.id);
-    const base=probe[1]-support;
+    const [x,y,z]=t.kind==='loot'&&t.fixture?t.fixture:t.position;
+    const probe=[x,y+(t.kind==='loot'?.16:0),z];
+    const base=t.kind==='loot'&&t.fixture?map.groundHeight([x,y+.04,z],.01):
+      (probe[1]-(map.blockedDistance(probe,[0,-1,0],1.76)??NaN));
+    assert.ok(Number.isFinite(base),t.id);
     ray.set(new THREE.Vector3(x,base+.04,z),new THREE.Vector3(0,-1,0));
     const hit=ray.intersectObjects(fixtures,false)[0];
     assert.ok(hit&&Math.abs(hit.point.y-base)<.08,t.id);

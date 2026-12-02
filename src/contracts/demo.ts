@@ -35,13 +35,13 @@ export interface ExitZone {
 }
 
 export type MapInteraction = { id: string; label: string; position: Vec3 } & (
-  | { kind: 'loot'; item: ItemId; quantity: number; search?: CaseContents; yaw?: number }
+  | { kind: 'loot'; item: ItemId; quantity: number; search?: CaseContents; yaw?: number; fixture?: Vec3 }
   | { kind: 'loose'; item:ItemId; quantity:number }
   | { kind: 'door' }
   | { kind: 'switch'; flag: FlagId }
 );
 
-export type Ledge = { landing: Vec3; left: Vec3; right: Vec3; crossingHeight?: number };
+export type Ledge = { landing: Vec3; left: Vec3; right: Vec3; crossingHeight?: number; overhead?: true };
 export type ClimbPose = Pick<Ledge, 'left' | 'right'> & { progress: number; vault?: boolean };
 
 export interface WorldQueries {

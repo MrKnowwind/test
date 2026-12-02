@@ -153,7 +153,7 @@ try {
   assert.ok(await page.locator('#raid-objectives').isHidden());
   assert.ok(await page.locator('#ammo-popup').isVisible());
   assert.equal(await page.locator('#ammo').textContent(),'08');
-  assert.equal(await page.locator('#ammo-capacity').textContent(),'08');
+  assert.equal(await page.locator('#ammo-reserve').textContent(),'15');
   await press('KeyN');
   assert.ok(await page.locator('#ammo-popup').isVisible());
   await press('Digit4');

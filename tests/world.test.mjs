@@ -487,10 +487,14 @@ test('every search case rests on a support surface and remains level after searc
   const {addSearchContainers}=await import('../src/app/containers.ts');
   const cases=addSearchContainers(map);
   for(const item of map.interactions.filter(item=>item.kind==='loot')){
-    const drop=map.blockedDistance(item.position,[0,-1,0],1);
-    assert.notEqual(drop,null,'no surface below '+item.id);
     const model=map.scene.getObjectByName('container-'+item.id);
-    assert.ok(Math.abs(model.position.y+drop-item.position[1])<.001,item.id);
+    if(item.fixture){
+      assert.ok(Math.abs(model.position.y-map.groundHeight([item.fixture[0],item.fixture[1]+.04,item.fixture[2]],.01))<.001,item.id);
+    }else{
+      const drop=map.blockedDistance(item.position,[0,-1,0],1);
+      assert.notEqual(drop,null,'no surface below '+item.id);
+      assert.ok(Math.abs(model.position.y+drop-item.position[1])<.001,item.id);
+    }
     cases.open(item.id);
     assert.equal(model.rotation.z,0,item.id);
   }
@@ -536,7 +540,8 @@ test('all 43 former street lots have distinct functional replacements and no rep
   assert.equal(new Set(buildings.map(plan=>plan.roof)).size,5);
   assert.equal(new Set(buildings.map(plan=>plan.grid.replace(/[abc]/g,'#'))).size,26);
   assert.ok(buildings.every(plan=>plan.fittings.length>0));
-  assert.equal(map.interactions.filter(target=>target.kind==='loot'&&target.id.startsWith('street-')).length,buildings.length*2);
+  assert.equal(map.interactions.filter(target=>target.kind==='loot'&&target.id.startsWith('street-')&&!target.fixture).length,buildings.length*2);
+  assert.ok(map.interactions.filter(target=>target.kind==='loot'&&target.id.startsWith('street-')&&target.fixture).length>=34);
   for(const yard of streetPlans.filter(plan=>!isStreetBuilding(plan))){
     assert.equal(walk([yard.x,0,yard.z-yard.depth/2-.56],[[yard.x,yard.z+yard.depth/2+.56]])[1],0,yard.name);
   }

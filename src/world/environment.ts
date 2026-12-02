@@ -20,6 +20,8 @@ import {
 import { addDistrictDetails, addPortHorizon } from './districtDetails.ts';
 import { buildOutdoorLoot } from './outdoorLoot.ts';
 import { buildHarbor } from './harbor.ts';
+import { caseFixtureSolid, isFixtureCase, type FixtureCase } from './caseFixtures.ts';
+import { addRegionalFixtures, buildClimbFurniture } from './siteFurnishings.ts';
 import { harborInteractions,openContainerPlans } from './harborPlan.ts';
 import { northTerrace,terrainHeight,civicInteractions,gradeHeight,newTerrainSections,tidalWalk } from './terrainPlan.ts';
 import { buildCivicDistrict,buildNorthTerrace } from './civicDistrict.ts';
@@ -75,6 +77,7 @@ function* environmentSteps() {
   const scene = new THREE.Group();
   scene.name = '盐港隔离区';
   const solids: Solid[] = [];
+  const searchable:FixtureCase[]=[];
   const m = createMaterialLibrary();
   const painted = finish(0x357c97,'panel');
   const offwhite = finish(0xe2ebeb,'plaster');
@@ -315,9 +318,16 @@ function* environmentSteps() {
     staticRoot.add(asset.root);
     if(open){
       // Floor, side panels, rear wall and ceiling instead of a closed volume.
+      const shell=solids.length;
       solids.push({min:[x+offset[0]-1.13,y,z+offset[2]-2.95],max:[x+offset[0]+1.13,y+.09,z+offset[2]+2.95],floor:true,walkSurface:true,surface:'metal'});
-      for(const s of [-1,1])obstacle(x+s*1.14,y+1.29,z,.17,2.58,6.06);
-      obstacle(x,y+1.29,z-2.96,2.44,2.58,.14);obstacle(x,y+2.53,z,2.44,.12,6.06);
+      for(const s of [-1,1]){
+        obstacle(x+s*1.14,y+1.29,z,.17,2.58,6.06);
+        obstacle(x+s*1.30,y+1.29,z+2.45,.164,2.25,1.05);
+      }
+      obstacle(x,y+1.29,z-2.96,2.44,2.58,.14);
+      solids.push({min:[x+offset[0]-1.22,y+2.47,z+offset[2]-3.03],
+        max:[x+offset[0]+1.22,y+2.59,z+offset[2]+3.03],overhead:true});
+      for(const piece of solids.slice(shell))piece.assembly=open.id;
       solid([x,y+.45,z-2.05],[1.65,.70,1.0],open.style==='cold'?offwhite:painted,.045);
       const dec= open.style==='luggage'?m.timber:open.style==='tools'?m.zinc:open.style==='cold'?offwhite:yellow;
       for(const dz of [-.35,.35])box(staticRoot,dec,.40,.25,.32,x+.53,y+.53,z-2.05+dz,.035);
@@ -368,7 +378,7 @@ function* environmentSteps() {
     beam([-48.6,10.1,3],[-48.6+side,5.1,3+side*1.9],.045,.045,dark);
     box(staticRoot,rust,.30,.46,.42,-48.6+side,4.87,3+side*2.2);
   }
-  buildHarbor(allStatic,m,solids);
+  buildHarbor(allStatic,m,solids,searchable);
 
   yield .2;
   district('warehouse');
@@ -850,17 +860,21 @@ function* environmentSteps() {
   buildStreetCourts(staticRoot,m,solid);
   buildCivicDistrict(allStatic,m,solids);
   buildSouthDistrict(staticRoot,m,solids,solid);
-  buildMarketDistrict(staticRoot,m,solid);
+  buildMarketDistrict(staticRoot,m,solid,searchable);
   buildInn(staticRoot,m,solids,solid);
   buildResearchAnnex(staticRoot,m,solids,solid);
+  rooms.cases.push(...searchable);
+  solids.push(...rooms.cases.filter(isFixtureCase).map(caseFixtureSolid));
+  rooms.cases.push(...addRegionalFixtures(solids,[...mapInteractions,...rooms.cases]));
   const outdoorLoot=buildOutdoorLoot(allStatic,m,solids,[...mapInteractions,...rooms.cases]);
+  const climbRoutes=buildClimbFurniture(allStatic,m,solids,[...mapInteractions,...rooms.cases,...outdoorLoot]);
   addPortHorizon(allStatic, m);
   for(const interaction of mapInteractions) addPickup(interaction);
 
   // Batch static streets by cell and shading. Pickups and doors remain independently interactive.
   yield .85;
   for(const progress of batchStatic(allStatic)) yield .85 + progress * .15;
-  return { scene, solids, rooms, outdoorLoot };
+  return { scene, solids, rooms, outdoorLoot, climbRoutes };
 
   function rampHeightLocal(z:number) { return slopeHeight(rampSlope,40.5,z - 130) - researchPad.height; }
 

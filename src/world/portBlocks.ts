@@ -3,7 +3,7 @@ import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder, gableRoof, mesh } from './detail/geometry.ts';
 import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import { streetLots, type DistrictName, type Fixture, type Roof, type Side, type StreetLot } from './portLots.ts';
-import { buildRoomFixture, doorHeight, doorWidth, roomCase, type BuildSolid, type FixtureSite, type ShopRooms } from './shopRooms.ts';
+import { buildRoomFixture, doorHeight, doorWidth, fittingCase, roomCase, type BuildSolid, type FixtureSite, type ShopRooms } from './shopRooms.ts';
 
 type Room = 'a' | 'b' | 'c';
 type Point = { x: number; z: number };
@@ -215,7 +215,11 @@ export function* buildPortBlocks(root:THREE.Group,m:Materials,solid:BuildSolid) 
         buildRoomFixture(root,m,solid,role,wall,accent);
         if(room!=='a')result.cases.push(roomCase(fixtureId,role,wall));
       }
-      for(const {role,wall} of plan.fittings)buildRoomFixture(root,m,solid,role,wall,accent);
+      for(const {role,wall} of plan.fittings){
+        const search=fittingCase('street-'+id+'-'+wall.cell.room+'-furniture',role,wall);
+        if(search)result.cases.push(search);
+        else buildRoomFixture(root,m,solid,role,wall,accent);
+      }
       const post=plan.fixtures[1].cell;
       result.occupants.push({id:'street-infected-'+id,kind:'infected',position:[post.x,0,post.z],yaw:Math.PI});
     }

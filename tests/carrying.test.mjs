@@ -73,10 +73,25 @@ test('container labels match seeded drops across six qualities, with independent
   }
   assert.deepEqual([...grades].sort(),[0,1,2,3,4,5]);
   assert.ok(discovered.size>=35,discovered.size);
-  const cases=createContainerSearch(5,sources).containers;
+  const cases=createContainerSearch(199,sources).containers;
   assert.deepEqual(cases.get('market-kitchen').contents.tags,['provisions']);
   assert.equal(cases.get('inn-reception').entries.filter(e=>e.item==='sewing-roll').length,2);
-  assert.ok(createContainerSearch(9,sources).containers.get('lab-research').entries.some(e=>e.item==='spectral-master'));
+  assert.ok(createContainerSearch(163,sources).containers.get('lab-research').entries.some(e=>e.item==='spectral-master'));
+});
+
+test('a safe yields better grades than a bin and a cargo cage can supply more groups',()=>{
+  const counts=Object.fromEntries(['bin','safe','cage'].map(kind=>[kind,{high:0,groups:0}]));
+  for(const [kind,summary] of Object.entries(counts)){
+    const target={id:'audit-storage',kind:'loot',item:'manual',label:'Storage',quantity:1,
+      position:at,search:{kind,tags:['documents','shipping'],risk:'district'}};
+    for(let seed=0;seed<256;seed++){
+      const contents=createContainerSearch(seed,[target]).containers.get(target.id).entries;
+      summary.high+=Number(contents.some(e=>itemSpecs[e.item].rank>=3));
+      summary.groups+=contents.length;
+    }
+  }
+  assert.ok(counts.safe.high>counts.bin.high);
+  assert.ok(counts.cage.groups>counts.bin.groups);
 });
 
 test('seven independent pack layouts, side pockets and rotated long cargo', () => {

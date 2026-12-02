@@ -43,6 +43,7 @@ const views:{name:string;angles:[View,View]}[]=[
 const caseLabels:Record<CaseKind,string>={
   tin:'储物铁箱',medical:'医疗柜',tool:'工具箱',drawers:'储物抽屉',crate:'货运箱',locker:'立柜',
   cold:'冷藏柜',panel:'仪器柜',files:'文件柜',cage:'周转笼',carrier:'样品保存箱',
+  duffel:'旅行软包',safe:'贵重品保险柜',cabinet:'双开勤务柜',bin:'翻盖周转桶',aid:'应急医疗站',
 };
 
 const canvas=document.querySelector<HTMLCanvasElement>('#scene')!;

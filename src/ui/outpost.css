@@ -117,7 +117,7 @@
 #ammo-type { font-size: 10px; letter-spacing:.10em; color:#b2cdc3; }
 .ammo-count { display:flex; align-items:baseline; justify-content:flex-end; gap:7px; font-variant-numeric:tabular-nums; line-height:1; }
 .ammo-count #ammo { font: 700 36px/.98 Consolas,monospace; letter-spacing: -.06em; }
-.ammo-count #ammo-capacity { font-size:17px; color:#bacbd0; }
+.ammo-count #ammo-reserve { font-size:17px; color:#bacbd0; }
 .ammo-divider { color:#8da7ac; font-size:16px; }
 #ammo-popup[data-low] #ammo { color:#ff9a78; }
 #ammo-popup[data-inspect] { border-color:#f2deb0; }

@@ -1,4 +1,4 @@
-import { caseProfile, caseTypes, containerRanks, roll, tier, pools, type CaseContents } from './loot.ts';
+import { caseProfile, caseTypes, caseRankWeights, roll, tier, pools, type CaseContents } from './loot.ts';
 import { itemSpecs, searchSeconds } from './catalog.ts';
 import type { ItemId, MapInteraction } from '../contracts/demo.ts';
 import { createBackpack, type BagEntry } from './backpack.ts';
@@ -32,8 +32,8 @@ export function createContainerSearch(seed: number, interactions: readonly MapIn
       const bag = profile.bags[Math.floor(random(4) * profile.bags.length)];
       grid.receive({ item: bag, quantity: 1, instance: source.id + '/pack' });
     }
-    const goal = min + Math.floor(random(5) * (max - min + 1));
-    const weights = containerRanks[profile.risk ?? 'district'];
+    const goal = source.fixture && random(6) < .21 ? 0 : min + Math.floor(random(5) * (max - min + 1));
+    const weights = caseRankWeights(profile.kind, profile.risk ?? 'district');
     for (let i = 0; i < goal; i++) {
       const rank = tier(weights, random(10 + 3 * i));
       const fits = pool.filter(item=>grid.canFit({ item, quantity: 1 }));
@@ -50,7 +50,7 @@ export function createContainerSearch(seed: number, interactions: readonly MapIn
       if (pos) grid.place(item, n, pos.x, pos.y, pos.rotated);
     }
     const protective = ['locker','cage','carrier'].includes(profile.kind) || profile.tags.includes('protection');
-    if (protective && random(101)<.32) {
+    if (protective && random(101)<.16) {
       const choices:ItemId[]=profile.kind==='carrier'
         ? ['shield-green','shield-blue','shield-blue','shield-purple','shield-red','head-survey']
         : ['shield-white','shield-white','shield-green','head-scout'];

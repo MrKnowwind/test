@@ -22,6 +22,9 @@ export interface Solid {
   walkSurface?: true;
   landFloor?: true;
   vaultAcross?: true;
+  overhead?: true;
+  assembly?: string;
+  fixtureId?: string;
   surface?: 'metal' | 'concrete';
   slope?: Slope;
 }
@@ -185,7 +188,8 @@ export function createWorldQueries(solids: readonly Solid[]): WorldQueries {
 
     const front: Vec3 = [from[0], from[1] + .28, from[2]];
     for (const { solid, distance, edgeY } of candidates) {
-      if (distance > .04 && local.some(s => s !== solid && rayHit(s, front, forward, distance - .04) !== null)) continue;
+      if (distance > .04 && local.some(s => s !== solid && (!solid.assembly || s.assembly !== solid.assembly) &&
+        rayHit(s, front, forward, distance - .04) !== null)) continue;
       const over = distance + radius + .2;
       let crossingHeight = edgeY + .04;
       let target: Vec3 | undefined;
@@ -223,7 +227,7 @@ export function createWorldQueries(solids: readonly Solid[]): WorldQueries {
         const z = Math.max(solid.min[2], Math.min(solid.max[2], faceZ + side * forward[0] * .19));
         return [x, supportHeight(solid, x, z) + .025, z];
       };
-      return { landing: target, left: grip(-1), right: grip(1), crossingHeight };
+      return { landing: target, left: grip(-1), right: grip(1), crossingHeight, overhead: solid.overhead };
     }
     return null;
   }

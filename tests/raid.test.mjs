@@ -174,7 +174,7 @@ test('a new tagged trade good can be looted, extracted, reloaded, carried and so
   };
   const warehouse=createWarehouse(()=>storage,()=>0);
   assert.ok(warehouse.commit({runId:'old',outcome:'extracted',exitId:'road',items:{salvage:1}}));
-  const raid=createRaid('new',9,{
+  const raid=createRaid('new',163,{
     ...map,
     interactions:[{id:'lab-research',label:'样品保存柜',kind:'loot',item:'research-sample',quantity:1,position:[0,0,1]}],
   });

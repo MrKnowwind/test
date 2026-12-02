@@ -39,17 +39,22 @@ export function drawLoose(
   return candidates[Math.floor(roll(seed, id, 1) * candidates.length)];
 }
 export const caseTypes = {
-  tin: [4, 2, 2, 3],
-  medical: [4, 3, 2, 3],
-  tool: [5, 3, 3, 5],
-  drawers: [3, 4, 3, 5],
-  crate: [6, 4, 5, 8],
-  locker: [5, 4, 3, 5],
-  cold: [4, 3, 2, 3],
-  panel: [4, 2, 2, 3],
-  files: [3, 4, 3, 5],
-  cage: [6, 4, 5, 8],
-  carrier: [5, 4, 3, 5],
+  tin: [4, 2, 1, 2],
+  medical: [4, 3, 1, 2],
+  tool: [5, 3, 1, 3],
+  drawers: [3, 4, 1, 2],
+  crate: [6, 4, 2, 3],
+  locker: [5, 4, 1, 2],
+  cold: [4, 3, 1, 2],
+  panel: [4, 2, 1, 2],
+  files: [3, 4, 1, 2],
+  cage: [6, 4, 2, 4],
+  carrier: [5, 4, 1, 3],
+  duffel: [4, 3, 1, 2],
+  safe: [4, 3, 1, 2],
+  cabinet: [6, 4, 1, 3],
+  bin: [4, 3, 1, 2],
+  aid: [4, 3, 1, 3],
 } as const;
 export type CaseKind = keyof typeof caseTypes;
 export type CaseContents = { kind: CaseKind; tags: readonly Tag[]; risk?: Risk };
@@ -62,6 +67,7 @@ type Profile = CaseContents & {
 export const caseLabels: Record<CaseKind,string> = {
   tin:'军械箱', medical:'医疗柜', tool:'工具箱', drawers:'储物抽屉', crate:'货运箱',
   locker:'储物柜', cold:'冷藏柜', panel:'仪器柜', files:'档案柜', cage:'周转笼', carrier:'样品保存柜',
+  duffel:'旅行软包', safe:'贵重品保险柜', cabinet:'双开勤务柜', bin:'翻盖周转桶', aid:'应急医疗站',
 };
 
 const profiles: Partial<Record<string, Profile>> = {
@@ -167,3 +173,12 @@ export const containerRanks: Record<Risk, readonly number[]> = {
   district: [605,249,101,35,8,2],
   high: [475,265,162,68,24,6],
 };
+
+export const caseQuality: Record<CaseKind, number> = {
+  tin:.80, medical:.90, tool:1.05, drawers:.60, crate:.85, locker:.75, cold:1.25, panel:1.40,
+  files:1.10, cage:.95, carrier:1.65, duffel:.75, safe:2.25, cabinet:1.05, bin:.55, aid:1.20,
+};
+
+export function caseRankWeights(kind: CaseKind, risk: Risk) {
+  return containerRanks[risk].map((weight, rank) => rank >= 3 ? weight * caseQuality[kind] : weight);
+}

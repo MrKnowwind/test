@@ -63,9 +63,9 @@ try {
   await page.locator('#primary:enabled').click({ timeout: 90000 });
   await enter();
   await pose([-132, -.8, 27], .72, .015);
-  const { loaded, magazineCapacity } = (await state()).weapon;
+  const { loaded, reserve } = (await state()).weapon;
   assert.deepEqual(await page.locator('.ammo-count strong, .ammo-count small').allTextContents(),
-    [loaded, magazineCapacity].map(value => String(value).padStart(2, '0')));
+    [loaded, reserve].map(value => String(value).padStart(2, '0')));
   await screenshot('hud');
 
   await page.keyboard.press('Tab');

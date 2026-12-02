@@ -22,6 +22,7 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
   let slide: { x: number; z: number; speed: number } | undefined;
   let climb: { from: Vec3; ledge: Ledge; elapsed: number; duration:number; vault:boolean } | undefined;
   let climbInput = 0;
+  let ledgeApproach = 0;
   let velocityX = 0, velocityZ = 0, groundSpeed = 0, sprinting = false;
   let stepPhase = 0, eyeOffset = 0, roll = 0, landing = 0;
   const forwardRay = new Vector3();
@@ -47,7 +48,7 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
   }
   function interrupt() {
     climb = slide = undefined;
-    climbInput = 0;
+    climbInput = ledgeApproach = 0;
     velocityX = velocityZ = groundSpeed = 0;
     sprinting = false;
     sprintTime = 0;
@@ -147,15 +148,22 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
           (-Math.sin(yaw)*strafe + direction[2]*forward)*travel, radius, height);
         verticalSpeed = 0;
       } else if (world.moveBody && world.groundHeight) {
+        ledgeApproach = Math.max(0, ledgeApproach - dt);
         climbInput = onGround || crouched || slide ? 0 : Math.max(0, climbInput - dt);
         if (!onGround && input.jumpPressed && !climb && !crouched && !slide) climbInput = climbInputWindow;
         if (!climb && !slide && !launchedFromSlide && !crouched && (input.jumpPressed || climbInput > 0)) {
           const ledge = world.climbLedge?.(feet, direction, radius, standingHeight, onGround);
           if (ledge) {
             climb = { from: feet, ledge, elapsed: 0, duration: onGround ? .42 : .55, vault: onGround };
-            climbInput = 0;
+            climbInput = ledgeApproach = 0;
           }
-          else if (onGround) verticalSpeed = movement.jumpSpeed;
+          else if (onGround) {
+            verticalSpeed = movement.jumpSpeed;
+            // At an open portal, leave room to rise outside the overhang before moving in.
+            const raised = world.moveBody(feet, 0, .90, 0, radius, height);
+            if (raised[1] - feet[1] > .89 && world.climbLedge?.(raised, direction, radius, height)?.overhead)
+              ledgeApproach = .31;
+          }
         }
         if (climb) {
           velocityX = velocityZ = 0;
@@ -174,7 +182,8 @@ export function createPlayer(camera: PerspectiveCamera, world: WorldQueries, spa
         } else {
           verticalSpeed = onGround && verticalSpeed <= 0 ? 0 : Math.max(-24, verticalSpeed - movement.gravity * dt);
           const expectedY = feet[1] + verticalSpeed * dt;
-          feet = world.moveBody(feet, dx, verticalSpeed * dt, dz, radius, height);
+          if (ledgeApproach) velocityX = velocityZ = 0;
+          feet = world.moveBody(feet, ledgeApproach ? 0 : dx, verticalSpeed * dt, ledgeApproach ? 0 : dz, radius, height);
           if (Math.abs(feet[1]-expectedY) > .002) {
             if (verticalSpeed < 0) impactSpeed = -verticalSpeed;
             verticalSpeed = 0;

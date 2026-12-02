@@ -38,7 +38,87 @@ try{
     checks.push({[name]:landed.feet});
   }
   await page.goto('http://127.0.0.1:4173/?qa=1&seed=42',{timeout:90000});await page.locator('#primary:enabled').waitFor({timeout:90000});await page.locator('#primary').evaluate(button=>button.click());await page.waitForFunction(()=>raidQA.state().locked,undefined,{polling:25,timeout:90000});await tick();
-  if(process.argv.includes('--audit')){
+  if(process.argv.includes('--container-pass')){
+    const press=async key=>{await page.keyboard.down(key);await tick(1);await page.keyboard.up(key);await tick(1);};
+    const ammo=async()=>page.locator('.ammo-count strong, .ammo-count small').allTextContents();
+    await pose([-141,-.8,34],Math.PI);
+    assert.deepEqual(await ammo(),['08','15']);
+    await page.evaluate(()=>document.dispatchEvent(new MouseEvent('mousedown',{button:0})));
+    await tick(1);
+    await page.evaluate(()=>document.dispatchEvent(new MouseEvent('mouseup',{button:0})));
+    await tick(30);
+    assert.deepEqual(await ammo(),['07','15']);
+    await press('r');
+    await tick(36);
+    assert.deepEqual(await ammo(),['07','15']);
+    assert.equal((await state()).weapon.action,'reloading');
+    await tick(65);
+    assert.deepEqual(await ammo(),['08','14']);
+    assert.equal((await state()).backpack.filter(t=>t.item==='pistol-ammo').reduce((n,t)=>n+t.quantity,0),14);
+    checks.push({partialReload:await ammo()});
+    await screenshot('ammo-after-reload');
+
+    await pose([-143,-.8,20.4]);
+    await page.keyboard.down('Shift');await page.keyboard.down('w');
+    for(let i=0;i<32&&(await state()).feet[2]>18.51;i++)await tick(1);
+    await press('Space');await tick(4);await press('Space');
+    for(let i=0;i<14&&(await state()).stance!=='climb';i++)await tick(1);
+    assert.equal((await state()).stance,'climb');
+    await page.keyboard.up('w');await page.keyboard.up('Shift');
+    await tick(4);await screenshot('open-cargo-entrance');
+    await tick(40);
+    assert.ok((await state()).grounded&&Math.abs((await state()).feet[1]-1.79)<.02);
+    checks.push({openCargo:(await state()).feet});
+
+    const {createEnvironment}=await import('../src/world/environment.ts');
+    const {fixtureSizes}=await import('../src/world/caseFixtures.ts');
+    const {climbRoutes}=createEnvironment();
+    for (const id of ['quay-service','switchyard','neighborhood']) {
+      const route=climbRoutes.find(r=>r.id===id);
+      assert.ok(route,id);
+      const sign=route.direction[2];
+      await pose(route.from,sign>0?Math.PI:0,-.06);
+      await screenshot('route-'+id);
+      for(let step=0;step<3;step++){
+        if(step){
+          await page.keyboard.down('w');
+          for(let i=0;i<40&&(route.edges[step]-(await state()).feet[2])*sign>.48;i++)await tick(1);
+          await page.keyboard.up('w');
+        }
+        await press('Space');await tick(34);
+        assert.ok((await state()).grounded&&Math.abs((await state()).feet[1]-route.tops[step])<.02,id);
+      }
+      checks.push({[id]:(await state()).feet});
+    }
+    async function openCase(id,feet){
+      const t=(await state()).interactions.find(t=>t.id===id);
+      assert.ok(t,id);
+      if(!feet){
+        const [x,y,z]=t.fixture, [,,depth]=fixtureSizes[t.search.kind];
+        feet=[x+Math.sin(t.yaw)*(depth/2+1.12),y,z+Math.cos(t.yaw)*(depth/2+1.12)];
+      }
+      const delta=[t.position[0]-feet[0],t.position[1]-feet[1]-1.65,t.position[2]-feet[2]];
+      await pose(feet,Math.atan2(-delta[0],-delta[2]),Math.atan2(delta[1],Math.hypot(delta[0],delta[2])));
+      assert.ok((await page.locator('#prompt').textContent()).includes(t.label),id);
+      await press('f');
+      await page.locator('#backpack-panel:visible').waitFor();
+      assert.equal(await page.locator('#container-title').textContent(),t.label);
+      await tick(186);
+      assert.ok((await state()).searched.includes(id),id);
+      await screenshot('searched-'+id);
+      await page.locator('#bag-close').evaluate(button=>button.click());await tick();
+      await page.waitForFunction(()=>raidQA.state().locked);
+      if(t.fixture)await screenshot('opened-'+id);
+      checks.push({[id]:(await state()).containers.find(t=>t.id===id).entries.length});
+    }
+    await openCase('ship-cabin-a',[-203.6,.7,-51.18]);
+    await openCase('ship-cabin-a-wardrobe');
+    await openCase('pharmacy-aid-station');
+    await openCase('warehouse-side-bin');
+    assert.deepEqual(errors,[]);
+    await writeFile(path.join(output,'report.json'),JSON.stringify({checks,errors,pointerLock:'simulated'},null,2));
+    console.log('Container, traversal, placement and ammo HUD browser checks passed.');
+  }else if(process.argv.includes('--audit')){
     const views=[
       ['ship-reception',[-192.9,.7,-60.6],[-201,-64]],
       ['ship-cabin-a',[-195,.7,-49.55],[-202.8,-52.7]],

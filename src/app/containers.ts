@@ -3,6 +3,7 @@ import type { FirstMap, MapInteraction, Vec3 } from '../contracts/demo.ts';
 import { caseProfile } from '../raid/loot.ts';
 import { makeLootModel } from '../presentation/lootModels.ts';
 import { makeCaseModel } from '../world/detail/caseModels.ts';
+import { fixtureSizes, isFixtureCase } from '../world/caseFixtures.ts';
 
 const silhouetteVertex = `
   uniform vec2 viewport;
@@ -37,9 +38,12 @@ export function addSearchContainers(map: FirstMap & { scene:THREE.Group }) {
   function spawn(t:MapInteraction){
     if(t.kind!=='loot'&&t.kind!=='loose')return;
     const root=new THREE.Group();root.position.set(...t.position);
-    const probe:Vec3=[t.position[0],t.position[1]+(t.kind==='loot'?.16:0),t.position[2]];
-    const support=map.blockedDistance(probe,[0,-1,0],1.76);
-    root.position.y= support===null?t.position[1]-.12:probe[1]-support;
+    if(isFixtureCase(t))root.position.set(...t.fixture);
+    else {
+      const probe:Vec3=[t.position[0],t.position[1]+(t.kind==='loot'?.16:0),t.position[2]];
+      const support=map.blockedDistance(probe,[0,-1,0],1.76);
+      root.position.y= support===null?t.position[1]-.12:probe[1]-support;
+    }
     root.userData.detailCenter=root.position;root.userData.detailRadius=1;
     let open:(()=>boolean)|undefined;
     if(t.kind==='loose'){
@@ -51,9 +55,17 @@ export function addSearchContainers(map: FirstMap & { scene:THREE.Group }) {
       const original=map.scene.getObjectByName(t.id);if(original)original.visible=false;
       const {kind}=caseProfile(t.id,t.item,t.search);
       const floor=map.groundHeight?.([root.position.x,root.position.y-.42,root.position.z],.08);
-      const tabletop=floor!=null&&root.position.y-floor<1.55;
+      const tabletop=!t.fixture&&floor!=null&&root.position.y-floor<1.55;
       const variant=[...t.id].reduce((sum,ch)=>sum+ch.charCodeAt(0),0);
       const model=makeCaseModel(kind,tabletop,variant);root.add(model.root);open=model.open;
+      if(t.fixture){
+        const bounds=new THREE.Box3().setFromObject(model.root);
+        const center=bounds.getCenter(new THREE.Vector3());
+        const size=bounds.getSize(new THREE.Vector3());
+        const [w,h,d]=fixtureSizes[kind];
+        model.root.scale.set(w/size.x,h/size.y,d/size.z);
+        model.root.position.set(-center.x*w/size.x,-bounds.min.y*h/size.y,-center.z*d/size.z);
+      }
       const [x,y,z]=root.position.toArray();
       const orientations=[0,Math.PI/2,Math.PI,-Math.PI/2];
       function access(angle:number){

@@ -17,7 +17,7 @@ export function createGameView() {
   const primary = byId<HTMLButtonElement>('primary'), abandon = byId<HTMLButtonElement>('abandon');
   const error = byId('error'), floor = byId('floor'), spawn = byId('spawn');
   const health = byId('health'), bar = byId('health-bar'), weapon = byId('weapon'), action = byId('weapon-action');
-  const ammo = byId('ammo'), ammoPopup = byId('ammo-popup'), ammoType = byId('ammo-type'), ammoCapacity = byId('ammo-capacity');
+  const ammo = byId('ammo'), ammoPopup = byId('ammo-popup'), ammoType = byId('ammo-type'), ammoReserve = byId('ammo-reserve');
   const notice = byId('notice'), prompt = byId('prompt'), clock = byId('exfil-clock');
   const crosshair = byId('crosshair'), hurt = byId('hurt');
   const objectives = byId('raid-objectives'), objectiveList = byId('objective-list');
@@ -88,7 +88,7 @@ export function createGameView() {
       if (!ammoPopup.hidden) {
         label(ammoType, itemName('pistol-ammo'));
         label(ammo, String(state.loaded).padStart(2,'0'));
-        label(ammoCapacity, String(state.magazineCapacity).padStart(2,'0'));
+        label(ammoReserve, String(state.reserve).padStart(2,'0'));
         ammoPopup.toggleAttribute('data-low',state.loaded<=2);
         ammoPopup.toggleAttribute('data-inspect',inspectAmmo);
       }

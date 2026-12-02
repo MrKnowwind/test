@@ -6,8 +6,28 @@ import {Raycaster,Vector3} from 'three';
 import {dispatchFloor,dispatchUpperY,gangways,harborInteractions,harborFloor,openContainerPlans,shipDeck,shipEnvelope,shipLevels} from '../src/world/harborPlan.ts';
 import {mapBounds,mapViewBounds} from '../src/world/worldQueries.ts';
 import {createRaid} from '../src/raid/raid.ts';
+import {PerspectiveCamera} from 'three';
+import {createPlayer} from '../src/player/controller.ts';
 
 const map=createFirstMap(42), radius=.36,height=1.8;
+
+test('holding forward while jumping at an open container entrance lets the next Space grab the roof',()=>{
+  for(const cargo of openContainerPlans){
+    const actor=createPlayer(new PerspectiveCamera(),map,{id:'cargo-entrance',position:[cargo.x,-.8,cargo.z+5.4],yaw:0});
+    const step=(jumpPressed=false,forward=1)=>actor.move(1/60,{forward,strafe:0,lookX:0,lookY:0,running:true,jumpPressed},false);
+    for(let i=0;i<32&&actor.feet[2]>cargo.z+3.51;i++)step();
+    step(true);
+    for(let i=0;i<5;i++)step();
+    step(true);
+    for(let i=0;i<18&&!actor.climbing;i++)step();
+    assert.ok(actor.climbing,cargo.id);
+    for(let i=0;i<40;i++)step(false,0);
+    assert.ok(actor.grounded&&Math.abs(actor.feet[1]-1.79)<.001,cargo.id);
+    const foldedDoor=[cargo.x-1.86,.15,cargo.z+2.45];
+    assert.ok(map.moveBody([foldedDoor[0],-.8,foldedDoor[2]],.4,0,0,radius,height)[0]<cargo.x-1.72);
+    assert.ok(Math.abs(map.climbLedge(foldedDoor,[1,0,0],radius,height)?.landing[1]-1.79)<.001,cargo.id+' folded door');
+  }
+});
 function walk(start,points){let p=start;for(const [x,z] of points){const n=Math.max(1,Math.ceil(Math.hypot(x-p[0],z-p[2])/.07)),dx=(x-p[0])/n,dz=(z-p[2])/n;for(let i=0;i<n;i++)p=map.moveBody(p,dx,-.012,dz,radius,height);assert.ok(Math.hypot(x-p[0],z-p[2])<.08,`blocked: ${p} → ${[x,z]}`);}return p;}
 function view(p,id){const t=map.interactions.find(e=>e.id===id),eye=[p[0],p[1]+1.65,p[2]],delta=t.position.map((v,i)=>v-eye[i]),d=Math.hypot(...delta);assert.ok(d<2.7,`${id}: ${d}m`);assert.equal(findInteraction(map,map.interactions,new Set(),eye,delta.map(v=>v/d))?.id,id);return t;}
 

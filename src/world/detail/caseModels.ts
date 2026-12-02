@@ -9,7 +9,7 @@ const dark=enamel(0x293d4c), steel=finish(0xa7bcc1,'metal'), white=enamel(0xdcea
   green=enamel(0x769b87), glass=enamel(0x79b8ba), light=emissive(0x8affdc,.55), idle=enamel(0x64767a);
 
 const cabinets=[finish(0x91aaa0,'panel'),finish(0x6c8fa8,'panel'),finish(0xdceae3,'panel')];
-const frameMetal=finish(0x838c61,'panel');
+const frameMetal=finish(0x838c61,'panel'), canvas=finish(0x537c82,'fabric');
 const cabinetTrim=finish(0x536c69,'paint'), carton=finish(0xc3a274,'cardboard');
 
 export function makeStorageCabinet(width:number,height:number,depth:number,variant=0,opened=false) {
@@ -99,7 +99,7 @@ export function makeCaseModel(kind:CaseKind, tabletop:boolean, variant=0) {
   function cabinet(color:THREE.Material, rows:number, doors='plain') {
     frame(color,true);
     for(let row=1;row<=rows;row++)shelf(.06+(h-.09)*row/(rows+1));
-    const double=doors==='medical'&&!tabletop, panels=double?2:1;
+    const double=(doors==='medical'&&!tabletop)||doors==='cabinet', panels=double?2:1;
     for(let i=0;i<panels;i++){
       const side=i===0?1:-1, width=(w-.025)/panels;
       const door=assembly(side*(-w/2+.010),0,d/2+.007,()=>{
@@ -107,10 +107,15 @@ export function makeCaseModel(kind:CaseKind, tabletop:boolean, variant=0) {
         b(color,width-.005,h-.071,.027,x,h*.51,0,.009);
         handle(.075,h*.49,.027,side*(width-.081));
         for(const y of [h*.22,h*.76])b(steel,.028,.034,.028,side*.007,y,.016,.003);
-        if(doors==='medical'){
+        if(doors==='medical'||doors==='aid'){
           b(red,width*.74,.072,.010,x,h*.69,.018);
           b(white,.046,.012,.007,x,h*.69,.025,.001);
           b(white,.012,.045,.007,x,h*.69,.030,.001);
+          if(doors==='aid')b(glass,width*.52,h*.23,.014,x,h*.39,.020,.007);
+        } else if(doors==='safe'){
+          cylinder(parent,steel,h*.16,.025,x-width*.19,h*.62,.028,16).rotation.x=Math.PI/2;
+          cylinder(parent,dark,h*.091,.031,x-width*.19,h*.62,.042,16).rotation.x=Math.PI/2;
+          for(const dy of [0,.035,.070])b(glass,.035,.014,.009,x-width*.17,h*.30+dy,.025,.002);
         } else if(doors==='cold'){
           b(glass,width*.62,h*.37,.014,x,h*.69,.020,.006);
           for(let j=0;j<4;j++)b(dark,.031,.010,.006,x-.065+j*.043,h*.18,.018,.001);
@@ -157,11 +162,20 @@ export function makeCaseModel(kind:CaseKind, tabletop:boolean, variant=0) {
     if(style==='tool'||style==='carrier')for(const x of [-w*.43,w*.43])b(rubber,.027,h*.74,d+.014,x,h*.45);
     if(style==='carrier')b(glass,w*.55,.080,.012,0,h*.48,d/2+.007);
     if(style==='tin')handle(.16,h*.48,d/2+.020);
+    if(style==='duffel')for(const x of [-w*.29,w*.29]){
+      b(dark,.039,h*.78,.023,x,h*.48,d/2+.012,.007);
+      b(steel,.047,.033,.031,x,h*.57,d/2+.027,.005);
+    }
+    if(style==='bin')for(const x of [-w*.37,0,w*.37])b(blue,.033,h*.72,.025,x,h*.46,d/2+.008,.008);
     const lid=assembly(0,h-.009,-d/2+.016,()=>{
       b(lidColor,w+.014,.032,d+.012,0,0,d/2-.016,.007);
       for(const x of [-w*.31,w*.31])b(steel,.049,.019,.043,x,.005,-.008,.003);
       if(style==='crate')for(const x of [-w*.36,w*.36])b(woodDark,.038,.017,d+.015,x,.017,d/2-.016);
       if(style==='tool'||style==='carrier')handle(w*.31,.029,d/2-.016,0,steel);
+      if(style==='duffel'){
+        b(canvas,w*.91,.067,d*.92,0,.026,d/2-.018,.031);
+        handle(w*.32,.067,d/2-.018,0,dark);
+      }
     });
     mechanisms.push(()=>{lid.rotation.x=-Math.PI*.49;});
   }
@@ -191,6 +205,11 @@ export function makeCaseModel(kind:CaseKind, tabletop:boolean, variant=0) {
       break;
     }
     case 'carrier': w=.45;d=.35;h=.32;chest(dark,steel,kind);break;
+    case 'duffel': w=.57;d=.29;h=.26;chest(canvas,canvas,kind);break;
+    case 'safe': w=.44;d=.39;h=.46;cabinet(dark,1,kind);break;
+    case 'cabinet': w=.76;d=.37;h=1.09;cabinet(green,3,kind);break;
+    case 'bin': w=.58;d=.46;h=.42;chest(blue,orange,kind);break;
+    case 'aid': w=.53;d=.31;h=tabletop?.39:.94;cabinet(white,2,kind);break;
   }
   const indicator=b(light,.038,.018,.012,w*.35,.044,d/2+.018,.003);
   root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});

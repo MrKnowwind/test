@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import {box,cylinder,mesh,strut} from './detail/geometry.ts';
 import {enamel,emissive,finish,type Materials} from './detail/materialLibrary.ts';
 import {contactShade} from './detail/contactShade.ts';
-import {makeStorageCabinet} from './detail/caseModels.ts';
+import {fixtureCase,type FixtureCase} from './caseFixtures.ts';
 import {dispatchOffice,dispatchUpperY,eastCabins,gangways,shipDeck,shipLevels,shipOutline,sunDeck,westGuestCabins} from './harborPlan.ts';
 import type {Solid,Slope} from './worldQueries.ts';
 
 // Fictional civil passenger terminal and ship. The same dimensions drive
 // visible structure, support, walkable stairs and interior collision.
-export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
+export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchable:FixtureCase[]){
   const group=new THREE.Group();group.name='harbor-3.5B';root.add(group);
   const white=finish(0xd8e8df,'plaster'),navy=finish(0x244858,'metal'),teal=finish(0x4d9c9c,'metal');
   const blue=finish(0x537892,'fabric'),glass=enamel(0x7bc8cf),wood=finish(0xb9916c,'wood');
@@ -213,12 +213,9 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     light.position.set(x-.22,y+1.34,z-.22);
     group.add(light);
   }
-  function wardrobe(x:number,y:number,z:number,variant:number) {
-    solid(x,y+1,z,.76,2,.98,wood).visible=false;
-    const cabinet=makeStorageCabinet(.98,2,.76,variant);
-    cabinet.position.set(x,y,z);
-    cabinet.rotation.y=Math.PI/2;
-    group.add(cabinet);
+  function wardrobe(x:number,y:number,z:number,room:string) {
+    searchable.push(fixtureCase('ship-cabin-'+room+'-wardrobe','cabinet','sealbag',
+      ['personal','provisions'],[x,y,z],Math.PI/2,'outer','客房衣柜'));
   }
   function lamp(x:number,y:number,z:number,color=0xd8fff0){b(x,y,z,1.15,.07,.17,light,.015);const l=new THREE.PointLight(color,28,8,1.6);l.position.set(x,y-.16,z);group.add(l);}
   function stripes(x:number,y:number,z:number,w:number,d:number){for(let i=0;i<Math.floor(w/.7);i++)b(x-w/2+.35+i*.7,y+.012,z,.24,.013,d,safety);}
@@ -305,7 +302,7 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
     }
     bed(-201.85,base,headWall+1.19,[carpet,blue,coral][i],i===0?1.58:1.35);
     nightstand(nx,base,nz);
-    wardrobe(-205.43,base,z+1.75,i);
+    wardrobe(-205.43,base,z+1.75,['a','b','c'][i]);
     cabinFeature(-202.0,base,headWall+.19,4.72,1,[blue,upholstery,coral][i]);
     if(i===0)bench(-196,base,z+2.3,2.0);
     else if(i===1)counter(-196.7,base,z+2.25,2.1,.58);
@@ -418,7 +415,7 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[]){
       cabinFeature(-217.7,base,headWall+.18,3.78,1,i===2?upholstery:blue);
       bench(-217,base,c-1.0,3.8);counter(-221,base,c-.67,2.1,.76);
       console(-221.42,base+1.01,c-.68);
-      wardrobe(-228.43,base,z+3.7,i-2);
+      wardrobe(-228.43,base,z+3.7,i===2?'d':'e');
       b(-219.4,base+.041,headWall+5.24,5.2,.016,2.1,aisle,.006);
       for(const x of [-225,-216.5])ceilingBay(x,upper-.314,z+.12,2.8,3.5,0xffe3bc);
     }else if(i===4){ // Screening room: seats face the screen across an open aisle.

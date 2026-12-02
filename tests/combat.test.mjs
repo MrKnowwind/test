@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCombat } from '../src/combat/createCombat.ts';
 import { createWorldQueries } from '../src/world/worldQueries.ts';
+import { createBackpack } from '../src/raid/backpack.ts';
 
 const player = {
   playerFeet: [0, 0, 0],
@@ -19,6 +20,18 @@ const openWorld = {
 };
 
 const update = (combat, dt = 0, input = {}) => combat.update(dt, { ...player, ...input });
+
+test('a partial reload transfers only missing rounds from the real carried stacks',()=>{
+  const bag=createBackpack(3,2);
+  bag.slots.pistol={item:'pistol',quantity:1,instance:'reload-pistol',loaded:5};
+  assert.ok(bag.receive({item:'pistol-ammo',quantity:8,issued:3}));
+  const combat=createCombat(openWorld,[],bag);
+  assert.equal(update(combat,0,{reloadPressed:true}).weapon.action,'reloading');
+  assert.equal(update(combat,.8).weapon.reserve,8);
+  const {weapon}=update(combat,.8);
+  assert.deepEqual([weapon.loaded,weapon.reserve,bag.ammoCount(),bag.slots.pistol.loaded],[8,5,5,8]);
+  assert.equal(bag.entries[0].issued,0);
+});
 const infected = (id, position) => ({ id, kind: 'infected', position, yaw: 0 });
 const securityBot = (position) => ({ id: 'bot', kind: 'security-bot', position, yaw: Math.PI });
 
