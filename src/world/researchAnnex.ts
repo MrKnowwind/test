@@ -63,12 +63,18 @@ export function buildResearchAnnex(root: THREE.Group, m: Materials, solids: Soli
   solids.push({ min: [wx1, y - .26, wz1], max: [wx2, y, wz2], floor: true, walkSurface: true, surface: 'metal' });
   for (const x of [103, 134, 166]) solid([x, (y - .26) / 2, center], [.86, y - .26, 1.24], m.concrete, .06);
   for (const z of [wz1 + .13, wz2 - .13]) {
+    box(root,m.zinc,wx2-wx1,.024,.13,(wx1+wx2)/2,y+.014,z);
     wallZ(z, wx1, wx2, .78, .16, m.steel);
     for (let x = wx1; x + 3 <= wx2; x += 3) {
       strut(root, slate, new THREE.Vector3(x, y, z), new THREE.Vector3(x + 1.5, y + .80, z), .085);
       strut(root, slate, new THREE.Vector3(x + 1.5, y + .80, z), new THREE.Vector3(x + 3, y, z), .085);
     }
     solids.push({ min: [wx1, y, z - .08], max: [wx2, y + .94, z + .08] });
+  }
+  for (const x of [wx1+.14,wx2-.14]) {
+    box(root,m.safety,.21,.026,wz2-wz1-.32,x,y+.018,center,.006);
+    for (const z of [wz1+.44,wz2-.44])
+      box(root,m.rubber,.36,.033,.34,x,y+.023,z,.007);
   }
 
   // Daylit corridor in front of two separately entered observation rooms.
@@ -141,13 +147,25 @@ export function buildResearchAnnex(root: THREE.Group, m: Materials, solids: Soli
   wallZ(-148, 215.95, 218.85, 2.48, .99, m.steel);
   wallX(211.9, -148, az2, 0, 3.47, m.steel);
 
-  for (const [x, z, count] of [[187.4, -147.1, 3], [196.9, -145, 2]]) {
-    solid([x, y + 1.44, z], [1.48, 2.88, 4.2], slate, .045);
-    for (const dy of [.58, 1.24, 1.93, 2.39]) {
-      box(root, m.zinc, 1.56, .08, 4.26, x, y + dy, z, .012);
-      for (let i = 0; i < count; i++) {
-        const tint = i % 2 ? m.ceramic : bronze;
-        box(root, tint, 1.55, .44 + i * .055, .87, x, y + dy + .27, z + (i - 1) * 1.04, .025);
+  const carton=finish(0xb29c79,'cardboard'), linenFiles=finish(0x8994a7,'fabric');
+  for (const [x,z,facing] of [[187.4,-147.1,1],[196.9,-145,-1]]) {
+    solid([x,y+1.40,z],[1.48,2.80,4.20],slate,.035).visible=false;
+    box(root,slate,.075,2.62,3.96,x-facing*.67,y+1.42,z,.016);
+    for (const end of [-1,1]) for (const side of [-1,1]) {
+      box(root,m.steel,.094,2.78,.094,x+side*.675,y+1.39,z+end*2.01,.014);
+      box(root,m.zinc,.17,.061,.17,x+side*.675,y+.033,z+end*2.01,.011);
+    }
+    for (const [row,dy] of [.23,.83,1.43,2.03,2.69].entries()) {
+      box(root,m.zinc,1.38,.061,4.04,x,y+dy,z,.012);
+      if(row===4)continue;
+      for (const [col,dz] of [-1.35,-.45,.45,1.35].entries()) {
+        if((row+col+facing+1)%5===0)continue;
+        const h=.30+((row+col)%3)*.051, px=x+facing*.11, pz=z+dz;
+        const tint=(row+col)%3===0?linenFiles:carton;
+        box(root,tint,.82,h,.66,px,y+dy+.031+h/2,pz,.024);
+        box(root,bronze,.85,.045,.688,px,y+dy+h+.020,pz,.011);
+        box(root,m.ceramic,.012,.069,.25,px+facing*.416,y+dy+.13,pz-.10,.005);
+        box(root,m.rubber,.018,.043,.18,px+facing*.420,y+dy+.13,pz+.17,.007);
       }
     }
   }

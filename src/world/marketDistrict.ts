@@ -189,9 +189,23 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder,s
   counter(-72.8,py,138.4,2.60,1.20,green);
   counter(-61.5,py,133.6,2.32,1.24,blue);
   counter(-61.6,py,142.2,2.38,1.26,orchid);
-  wallX(-63.8,139.0,140.0,py,3.35,glass);
-  wallX(-63.8,142.3,p.maxZ,py,3.35,glass);
-  wallZ(139.12,-63.8,p.maxX,py,3.35,glass);
+  const privacy=new THREE.MeshStandardMaterial({color:0x82b3ac,roughness:.47,transparent:true,opacity:.56,depthWrite:false});
+  const screenPartition=(x:number,z:number,span:number,alongX:boolean)=>{
+    const size=(width:number,h:number,depth:number):Vec3=>alongX?[width,h,depth]:[depth,h,width];
+    solid([x,py+.59,z],size(span,1.18,.16),clinicPanel,.013);
+    solid([x,py+1.82,z],size(span,1.28,.042),privacy);
+    solid([x,py+2.916,z],size(span,.868,.16),clinicWall,.010);
+    for (const height of [1.18,2.46])
+      box(root,m.zinc,...size(span,.061,.186),x,py+height,z,.009);
+  };
+  screenPartition(-63.8,139.56,.82,false);
+  screenPartition(-63.8,(142.3+p.maxZ)/2,p.maxZ-142.3,false);
+  screenPartition((-63.7+p.maxX)/2,139.12,p.maxX+63.7,true);
+  solid([-63.8,py+2.915,141.15],[.16,.87,2.3],clinicWall,.011);
+  for(const z of [140,142.3])box(root,m.zinc,.23,2.47,.073,-63.8,py+1.235,z,.010);
+  // The threshold reads as a separate treatment bay while the retail aisle stays open.
+  box(root,wallTile,2.98,.015,4.74,-61.97,py+.044,141.78,.010);
+  box(root,m.zinc,.22,.021,2.21,-63.80,py+.045,141.15,.004);
   for(const z of [132.45,134.95,141.9]){
     contactShade(root,-74.6,py+.026,z,1.46,2.13);
     solid([-74.60,py+1.04,z],[.78,2.08,1.62],green,.056);
@@ -212,7 +226,7 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder,s
     solid([x,py+.14,z],[.79,.28,2.50],green,.018);
     solid([x,py+.91,z],[.075,1.54,2.40],clinicWall,.010);
     for(const side of [-1,1])for(const [row,y] of [.35,.81,1.27].entries()){
-      box(root,clinicWall,.43,.061,2.36,x+side*.235,py+y,z,.008);
+      solid([x+side*.235,py+y,z],[.43,.061,2.36],clinicWall,.008);
       box(root,m.zinc,.038,.035,2.30,x+side*.446,py+y,z);
       for(let item=0;item<7;item++){
         const offset=-.99+item*.33,height=.19+item%3*.035;

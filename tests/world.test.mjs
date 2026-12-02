@@ -839,6 +839,9 @@ test('market stores, the single pharmacy and parking have continuous approaches 
  visible(walk(clinic,[[-70.45,137.0],[-71.2,137.0]]),'room-clinic-8');
  visible(walk(clinic,[[-66,133.6],[-63.4,133.6]]),'pharmacy-cold');
  visible(walk(clinic,[[-66,141.15],[-62.6,141.15]]),'pharmacy-treatment');
+ assert.ok(map.bodyClear([-63.8,pharmacyPad.height,141.15],.36,1.8),'treatment entrance stays open');
+ assert.ok(map.blockedDistance([-68.7,pharmacyPad.height+.81,134.4],[-1,0,0],.7)!==null,
+   'retail shelves keep physical collision across their outer ledges');
  assert.equal(map.interactions.filter(i=>i.label.startsWith('极光药局')).length,1);
  assert.equal(map.interactions.filter(i=>i.id==='room-clinic-8').length,1);
 

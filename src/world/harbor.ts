@@ -683,14 +683,20 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchab
   for(const x of [-212,-205,-198])ceilingBay(x,upper+3.11,21.5,4.1,7.75);
   counter(-216,upper,34,2.6,.95);
   b(-207,upper+.019,33.65,24.5,.027,9.7,serviceTile);
+  const belt=finish(0x384b54,'rubber');
   for(const x of [-210,-205,-200])for(const z of [30.65,37]){
-    solid(x,upper+.26,z,2.18,.49,.91,navy,.062);
-    b(x,upper+.491,z,1.92,.123,.78,aisle,.043);
-    const end=x-.88;
-    b(end,upper+1.04,z,.13,1.17,.68,m.zinc,.042);
-    b(end-.09,upper+1.52,z,.37,.48,.70,navy,.065);
-    b(end+.122,upper+1.55,z,.035,.21,.48,screen,.019);
-    for(const side of [-1,1])b(x-.48,upper+1.38,z+side*.34,1.13,.085,.09,oak,.025);
+    solid(x,upper+.135,z,2.18,.27,.91,navy,.044);
+    b(x+.09,upper+.293,z,1.83,.05,.635,belt,.025);
+    for (const side of [-1,1]) {
+      b(x+.06,upper+.312,z+side*.382,1.92,.065,.085,m.zinc,.013);
+      b(x+.74,upper+.345,z+side*.380,.15,.016,.048,safety,.005);
+      solid(x-.84,upper+.69,z+side*.345,.088,1.13,.082,m.zinc,.020);
+      solid(x-.38,upper+1.095,z+side*.345,.91,.07,.087,belt,.025);
+    }
+    b(x-.86,upper+.37,z,.40,.21,.77,navy,.044);
+    solid(x-.88,upper+1.26,z,.30,.33,.70,navy,.051);
+    b(x-.717,upper+1.30,z,.028,.145,.46,screen,.016);
+    for(const dz of [-.15,0,.15])b(x-.709,upper+1.188,z+dz,.024,.032,.064,dz===0?coral:m.zinc,.006);
   }
   for(const x of [-212,-205,-198])ceilingBay(x,upper+3.11,33.7,4.1,5.8,0xcdf5ed);
   slab(ax,cx,az,cz,sun,m.concrete);slab(-224,ax,25,cz,sun,m.concrete);

@@ -299,8 +299,15 @@ try{
       ['street-shelter',[10,0,148],[10,143]],
       ['ship-reception-crossing',[-194.1,.7,-61.22],[-204.5,-61.22]],
     ];
+    const detailViews=[
+      ['archive-file-racks',[193.6,archivePad.height,-147.5],[195.9,-144.6]],
+      ['research-connector',[145,archivePad.height,-150.1],[184,-150.1]],
+      ['pharmacy-treatment-partition',[-66.2,1.6,141.25],[-62.1,141.04]],
+      ['ship-fitness-close',[-202.7,4.1,33.65],[-203.8,30.65]],
+    ];
     const selectedViews=process.argv.includes('--placement-focus')?placementViews:
-      process.argv.includes('--room-focus')?views.slice(-4):[...views,...placementViews];
+      process.argv.includes('--room-focus')?views.slice(-4):
+      process.argv.includes('--detail-focus')?detailViews:[...views,...placementViews,...detailViews];
     for(const [name,feet,[x,z]] of selectedViews){
       await pose(feet,Math.atan2(feet[0]-x,feet[2]-z),-.065);
       await screenshot(name);
