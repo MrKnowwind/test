@@ -1,4 +1,4 @@
-import { MathUtils, type Group } from 'three';
+import { MathUtils, Vector3, type Group } from 'three';
 import type { TreatmentPose } from '../combat/treatment.ts';
 import { batchRigid, block, ease, pivot, rod } from './modelParts.ts';
 import { pigment } from './shell.ts';
@@ -35,6 +35,8 @@ export function makeMedicalActions(parent: Group) {
   root.visible = false;
   let last: TreatmentPose | undefined,
     visibility = 0;
+  const contactPoint = new Vector3();
+  const toolOffset = new Vector3();
   function update(dt: number, pose?: TreatmentPose) {
     if (pose) last = pose;
     visibility = MathUtils.damp(visibility, pose ? 1 : 0, 24, dt);
@@ -43,31 +45,41 @@ export function makeMedicalActions(parent: Group) {
       last = undefined;
       return false;
     }
-    root.position.y = -(1 - visibility) * 0.31;
-    const { item, progress: p, elapsed } = last;
+    const { item, progress: p } = last;
+    const entering = ease(p, .065, .21);
+    const leaving = 1-ease(p, .84, 1);
+    root.position.y = -(1 - Math.min(visibility, entering, leaving)) * .26;
     const dressing = item === 'medkit';
     kit.visible = dressing;
     injector.visible = item==='healing-injector';cell.visible=item==='shield-cell';
-    pad.visible = dressing && p > 0.26;
+    pad.visible = dressing && p >= .29;
     if (dressing) {
-      const press = ease(p, 0.32, 0.5) * (1 - ease(p, 0.88, 1));
-      left.root.position.set(-0.085, -0.16, -0.4);
-      left.root.rotation.set(-0.16, 0.08, 0.12);
-      lid.rotation.x = -1.85 * ease(p, 0.08, 0.28) * (1 - ease(p, 0.83, 0.98));
-      right.root.position.set(
-        0.09 - 0.14 * press,
-        -0.135 - 0.012 * press + 0.014 * Math.sin(4 * Math.PI * p) * press,
-        -0.38 + 0.073 * press,
-      );
-      right.root.rotation.set(-0.12, -0.4, 0.18 * press);
+      const take = ease(p, .12, .29);
+      const apply = ease(p, .30, .55);
+      const release = ease(p, .79, .97);
+      left.root.position.set(-.135, -.174, -.385);
+      left.root.rotation.set(-.18, -.10, -.21);
+      lid.rotation.x = -1.67 * ease(p, .06, .22) * (1 - ease(p, .67, .93));
+      right.root.rotation.set(-.21 + .19*apply, -.28, .28*apply);
+      right.root.position.set(.12, -.18, -.32);
+      root.worldToLocal(kit.getWorldPosition(contactPoint));
+      contactPoint.add(toolOffset.set(.028, .045, .015));
+      right.root.position.lerp(contactPoint, take);
+      root.worldToLocal(left.wrist.getWorldPosition(contactPoint));
+      contactPoint.add(toolOffset.set(.066, .072, .009));
+      right.root.position.lerp(contactPoint, apply).lerp(toolOffset.set(.13,-.22,-.32),release);
     } else {
-      const contact = ease(p, 0.09, 0.26) * (1 - ease(p, 0.88, 1));
-      const pulse = 0.5 - 0.5 * Math.cos(2 * Math.PI * elapsed);
-      left.root.position.set(-0.096, -0.155, -0.41);
-      left.root.rotation.set(-0.11, 0.27, -0.27);
-      right.root.position.set(0.11 - 0.111 * contact, -0.17 + 0.018 * contact, -0.32);
-      right.root.rotation.set(0.12, 0.04, 0.1);
-      push.position.x = 0.044 - 0.013 * pulse * contact;
+      const contact = ease(p, .15, .40) * (1 - ease(p, .80, .98));
+      left.root.position.set(-.105-.016*contact, -.164, -.402);
+      left.root.rotation.set(-.18, .13, -.26);
+      right.root.rotation.set(-.08, -.16*contact, .24*contact);
+      right.root.position.set(.146, -.182, -.329);
+      root.worldToLocal(left.wrist.getWorldPosition(contactPoint));
+      contactPoint.y += .016;
+      toolOffset.set(item === 'healing-injector' ? -.109 : -.057, .003, -.025)
+        .applyEuler(right.root.rotation);
+      right.root.position.lerp(contactPoint.sub(toolOffset), contact);
+      push.position.x = .044 - .022 * ease(p, .40, .71);
     }
     return true;
   }

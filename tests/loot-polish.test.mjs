@@ -68,6 +68,20 @@ test('the depth-tested white outlines use normal/focused widths, hide after empt
 });
 
 const environment=createEnvironment(),map=createFirstMap(42,environment);
+
+test('roadside courts keep their full pads off mapped lanes and on level ground', async () => {
+  const { roads, footpaths } = await import('../src/world/roads.ts');
+  const { terrainHeight } = await import('../src/world/terrainPlan.ts');
+  const courts = environment.streetCourts;
+  assert.equal(courts.length, 27);
+  for (const [x,z] of courts) {
+    assert.ok(![...roads,...footpaths].some(lane =>
+      x+5>lane.x1 && x-5<lane.x2 && z+4>lane.z1 && z-4<lane.z2), `${x},${z}`);
+    assert.ok(!courts.some(([px,pz])=>(x!==px||z!==pz) && Math.abs(px-x)<10 && Math.abs(pz-z)<8));
+    for (const dx of [-4.6,4.6]) for (const dz of [-3.65,3.65])
+      assert.ok(Math.abs(terrainHeight(x+dx,z+dz) ?? 0) < .04);
+  }
+});
 test('the five passenger cabins have reachable wall-side furniture and both warehouse doors share a clear aisle',()=>{
   for(const {headWall,nightstand:[x,z]} of [...eastCabins,...westGuestCabins]){
     const base=shipLevels.cabin;

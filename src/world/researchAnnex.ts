@@ -220,9 +220,9 @@ export function buildResearchAnnex(root: THREE.Group, m: Materials, solids: Soli
     }
   }
   for (const z of [-140.56,-140.26,-139.97]) {
-    const roll=cylinder(root,m.ceramic,.065,.51,192.52,archiveUpperY+.99,z,10);
+    const roll=cylinder(root,m.ceramic,.065,.51,192.52,archiveUpperY+.963,z,10);
     roll.rotation.z=Math.PI/2;
-    const band=cylinder(root,bronze,.071,.038,192.60,archiveUpperY+.99,z,10);
+    const band=cylinder(root,bronze,.071,.038,192.60,archiveUpperY+.963,z,10);
     band.rotation.z=Math.PI/2;
   }
   for (const [x, z] of [[190.7, -152.1], [191.1, -144.2], [196.1, -151.5]])

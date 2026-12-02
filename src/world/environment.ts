@@ -857,7 +857,6 @@ function* environmentSteps() {
   const rooms=block.value;
   buildWorksites(staticRoot,m,solids,solid);
   for (const [x,z,w,d,index] of freightHalls) upper.warehouse(x,z,w,d,index,rooms.cases);
-  buildStreetCourts(staticRoot,m,solid);
   buildCivicDistrict(allStatic,m,solids);
   buildSouthDistrict(staticRoot,m,solids,solid);
   buildMarketDistrict(staticRoot,m,solid,searchable);
@@ -865,6 +864,8 @@ function* environmentSteps() {
   buildResearchAnnex(staticRoot,m,solids,solid);
   rooms.cases.push(...searchable);
   solids.push(...rooms.cases.filter(isFixtureCase).map(caseFixtureSolid));
+  const streetCourts = buildStreetCourts(staticRoot,m,solid,solids,
+    [...mapInteractions,...rooms.cases].map(target=>target.position));
   rooms.cases.push(...addRegionalFixtures(solids,[...mapInteractions,...rooms.cases]));
   const outdoorLoot=buildOutdoorLoot(allStatic,m,solids,[...mapInteractions,...rooms.cases]);
   const climbRoutes=buildClimbFurniture(allStatic,m,solids,[...mapInteractions,...rooms.cases,...outdoorLoot]);
@@ -874,7 +875,7 @@ function* environmentSteps() {
   // Batch static streets by cell and shading. Pickups and doors remain independently interactive.
   yield .85;
   for(const progress of batchStatic(allStatic)) yield .85 + progress * .15;
-  return { scene, solids, rooms, outdoorLoot, climbRoutes };
+  return { scene, solids, rooms, outdoorLoot, climbRoutes, streetCourts };
 
   function rampHeightLocal(z:number) { return slopeHeight(rampSlope,40.5,z - 130) - researchPad.height; }
 

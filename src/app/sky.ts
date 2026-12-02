@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 
+export const eveningSun = new THREE.Vector3(-.89, .245, .385).normalize();
+
 export function createSky() {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 40, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
+    uniforms: { sunDirection: { value: eveningSun } },
     vertexShader: `
       varying vec3 skyDirection;
       void main() {
@@ -12,6 +15,7 @@ export function createSky() {
       }`,
     fragmentShader: `
       varying vec3 skyDirection;
+      uniform vec3 sunDirection;
       float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7))) * 43758.54); }
       float noise(vec2 p) {
         vec2 i=floor(p), f=fract(p);
@@ -25,12 +29,18 @@ export function createSky() {
       void main() {
         vec3 d=normalize(skyDirection);
         float height=smoothstep(-.07,.8,d.y);
-        vec3 color=mix(vec3(.62,.81,.96),vec3(.095,.36,.67),height);
+        float sunward=pow(max(0.,dot(d,sunDirection)),4.);
+        vec3 horizon=mix(vec3(.52,.37,.43),vec3(1.,.55,.26),sunward);
+        vec3 color=mix(horizon,vec3(.10,.19,.39),height);
         vec2 uv=d.xz/max(.11,d.y+.16);
         float cloud=fbm(uv*vec2(.87,2.2));
         float edge=smoothstep(.54,.548,cloud)*smoothstep(.0,.13,d.y);
-        vec3 cloudPaint=mix(vec3(.68,.77,.89),vec3(1.,.97,.90),smoothstep(.58,.59,cloud));
-        color=mix(color,cloudPaint,edge*.84);
+        vec3 cloudPaint=mix(vec3(.24,.21,.32),vec3(.88,.44,.31),.28+sunward*.56);
+        cloudPaint=mix(cloudPaint,vec3(.98,.61,.43),sunward*smoothstep(.57,.64,cloud)*.5);
+        color=mix(color,cloudPaint,edge*.62);
+        float sunDisc=dot(d,sunDirection);
+        color+=vec3(.68,.24,.055)*pow(max(sunDisc,0.),95.);
+        color=mix(color,vec3(1.35,1.02,.50),smoothstep(.99972,.99983,sunDisc));
         vec3 planet=normalize(vec3(.38,.37,-.85));
         float disc=dot(planet,d);
         float band=dot(d-planet,normalize(vec3(.3,.9,.1)));

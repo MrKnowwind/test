@@ -157,7 +157,11 @@ export function makePistol(parent: THREE.Object3D) {
   const left = makeGlove(body, [-0.036, -0.116, 0.011], true, false, 'pistol-support-hand');
   left.root.rotation.z = -0.10;
   for (const group of [body, slide, grip, magazine, topRound, flash]) batchRigid(group);
-  return { body, slide, muzzle, ejection, grip, magazine, topRound, flash, right, left };
+  const replacement = magazine.clone();
+  replacement.name = 'replacement-magazine';
+  grip.add(replacement);
+  replacement.visible = false;
+  return { body, slide, muzzle, ejection, grip, magazine, replacement, topRound, flash, right, left };
 }
 
 export function makeKnife(parent: THREE.Object3D) {

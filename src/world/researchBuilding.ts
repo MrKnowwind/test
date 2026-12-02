@@ -77,8 +77,9 @@ export function buildResearchBuilding(root: THREE.Group, m: Materials, solids: S
     solid([17.1,y+.45,z],[3.15,.9,1.55],glass,.075);
     box(root,trim,3.24,.095,1.62,17.1,y+.9,z,.03);
     for (const x of [16.35,17.85]) {
-      box(root,purple,.58,.38,.64,x,y+1.1,z,.07);
-      box(root,light,.39,.07,.03,x,y+1.16,z+.34);
+      box(root,m.steel,.68,.046,.73,x,y+.969,z,.022);
+      box(root,purple,.58,.38,.64,x,y+1.18,z,.07);
+      box(root,light,.39,.07,.03,x,y+1.24,z+.326);
     }
   }
   for (const [x, level, z] of [[23,y,-168],[23,y,-158],[22.5,upper,-167],[22.5,upper,-157],[31.8,y,-161]]) {

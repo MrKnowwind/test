@@ -36,6 +36,7 @@ test('the shot exposes a short muzzle flash and the reload returns the magazine 
   const { group, update } = createViewmodel();
   const flash = group.getObjectByName('muzzle-flash');
   const magazine = group.getObjectByName('magazine');
+  const replacement = group.getObjectByName('replacement-magazine');
   const support = group.getObjectByName('pistol-support-hand');
   const position = node => node.getWorldPosition(new Vector3());
   update(0, pistol, false);
@@ -46,14 +47,34 @@ test('the shot exposes a short muzzle flash and the reload returns the magazine 
   assert.equal(flash.visible, false);
   for (const actionProgress of [0.34, 0.5, 0.71]) {
     update(1 / 60, { ...pistol, action: 'reloading', actionProgress }, false);
-    assert.ok(magazine.position.distanceTo(seated) > 0.08);
-    assert.ok(position(support).distanceTo(position(magazine)) < 0.042);
+    const held = actionProgress < .45 ? magazine : replacement;
+    assert.equal(held.visible, true);
+    assert.equal((held === magazine ? replacement : magazine).visible, false);
+    assert.ok(held.position.distanceTo(seated) > 0.035);
+    assert.ok(position(support).distanceTo(position(held)) < 0.042);
   }
   update(1 / 60, { ...pistol, id: 'knife' }, false);
   assert.equal(group.getObjectByName('pistol').visible, false);
   update(1 / 60, pistol, false);
   assert.equal(group.getObjectByName('pistol').visible, true);
   assert.ok(magazine.position.distanceTo(seated) < 0.0001);
+});
+
+test('medical tools reach the supported forearm and then withdraw without crossing the hands', () => {
+  const { group, update } = createViewmodel();
+  const left = group.getObjectByName('medical-support-hand');
+  const right = group.getObjectByName('medical-tool-hand');
+  const point = node => node.getWorldPosition(new Vector3());
+  for (const item of ['medkit', 'healing-injector']) {
+    const sample = progress => update(1 / 60, pistol, false, { treatment: { item, progress, elapsed: progress*2, preview: false } });
+    sample(.04);
+    const start = point(left).distanceTo(point(right));
+    sample(.62);
+    const contact = point(left).distanceTo(point(right));
+    assert.ok(contact < start - .04 && contact > .055, item);
+    sample(.99);
+    assert.ok(point(left).distanceTo(point(right)) > contact + .04, item);
+  }
 });
 
 test('the infected raises its striking hand before lunging, with the root left to the caller', () => {

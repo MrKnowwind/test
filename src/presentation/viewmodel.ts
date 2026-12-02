@@ -29,10 +29,13 @@ export function createViewmodel() {
   const wrist = new THREE.Vector3();
   const forearm = new THREE.Vector3();
   const magazinePoint = new THREE.Vector3();
+  const actionElbow = new THREE.Vector3();
+  const swapElbow = new THREE.Vector3();
   let aimBlend = 0;
   let walkBlend = 0, stepPhase=0, pickupTime=0, flashAngle=0;
   let firing=false, pendingFlash=false, sprintBlend=0;
   let lowReady = 0;
+  let treatmentVisible = false;
   let time = 0;
   let lastWeapon = 'pistol';
   let switchBlend = 0;
@@ -48,6 +51,14 @@ export function createViewmodel() {
     arm.position.copy(base);
     arm.scale.y = forearm.length();
     arm.quaternion.setFromUnitVectors(up, forearm.normalize());
+  }
+
+  function fitActionArm(arm: THREE.Group, end: THREE.Object3D, base: THREE.Vector3, blend = 1) {
+    group.worldToLocal(end.getWorldPosition(wrist));
+    forearm.subVectors(base, wrist).normalize();
+    actionElbow.copy(wrist).addScaledVector(forearm, .275);
+    swapElbow.copy(base).lerp(actionElbow, blend);
+    fitArm(arm, end, swapElbow);
   }
 
   function update(dt: number, weapon: WeaponState, moving: boolean,
@@ -126,49 +137,67 @@ export function createViewmodel() {
       }
       return;
     }
-    if(medical.update(dt,motion.treatment) && (motion.treatment || weapon.action==='ready')){
+    const showMedical = medical.update(dt,motion.treatment) &&
+      (motion.treatment ? motion.treatment.progress >= .065 : treatmentVisible && weapon.action==='ready');
+    if(showMedical){
+      treatmentVisible=true;
       pistol.body.visible=knife.body.visible=freeHand.root.visible=false;
-      fitArm(rightArm,medical.right.wrist,rightBase);fitArm(leftArm,medical.left.wrist,leftBase);
+      fitActionArm(rightArm,medical.right.wrist,rightBase);
+      fitActionArm(leftArm,medical.left.wrist,leftBase);
       return;
     }
+    if (treatmentVisible) {
+      switchBlend = .8;
+      group.position.y -= switchBlend * .19;
+      group.rotation.x -= switchBlend * .27;
+    }
+    treatmentVisible=false;
     medical.root.visible=false;
+    if (motion.treatment) {
+      const stow = ease(motion.treatment.progress, 0, .065);
+      group.position.y -= stow * .24;
+      group.rotation.x -= stow * .28;
+    }
     const hip = 1 - aimBlend;
     group.position.y -= hip * (crouchBlend*.012 + slideBlend*.055);
     group.rotation.z += hip * slideBlend*.13;
     group.rotation.x -= hip * slideBlend*.22;
     if (firearm) {
       firearm.body.position.set(.145 * hip + bobX * hip - reload * .065,
-        -sightHeight - .065 * hip + bobY * hip + reload * .024 + recoil * .015 - sprintBlend*.032,
-        -.467 - aimBlend * .037 - reload * .075 + recoil * .039 + sprintBlend*.036);
-      firearm.body.rotation.set(.047 * hip + recoil * .137 - sprintBlend*.22 + reload * .21,
-        .13 * hip - reload * .52, -.065 * hip - reload * .69 - sprintBlend*.23 + recoil*.032);
+        -sightHeight - .065 * hip + bobY * hip + reload * .102 + recoil * .015 - sprintBlend*.032,
+        -.467 - aimBlend * .037 - reload * .017 + recoil * .039 + sprintBlend*.036);
+      firearm.body.rotation.set(.047 * hip + recoil * .137 - sprintBlend*.22 - reload * .13,
+        .13 * hip - reload * .29, -.065 * hip + reload * .31 - sprintBlend*.23 + recoil*.032);
       const lockBack=weapon.loaded===0 && !shot && (!reloading || p<.83);
       firearm.slide.position.z=shot?.035*(1-ease(p,.05,.32)):lockBack?.032:0;
       firearm.flash.visible = shot && p < .12;
       firearm.flash.rotation.z=flashAngle;
       firearm.flash.scale.setScalar(Math.max(.18, 1.12 - p * 7));
-      const removed = reloading ? ease(p, 0.22, 0.43) * (1 - ease(p, 0.60, 0.83)) : 0;
-      const turnOut=removed*(1-ease(p,.63,.8));
-      firearm.magazine.position.set(-.027*turnOut,-.090-removed*.171,.028*turnOut);
-      firearm.magazine.rotation.z=turnOut*.20;
-      firearm.topRound.visible=weapon.loaded>0 || reloading && p>.52;
+      const removed = reloading ? ease(p, .23, .46) : 0;
+      const inserted = reloading ? ease(p, .47, .78) : 1;
+      firearm.magazine.visible = !reloading || p < .45;
+      firearm.replacement.visible = reloading && p >= .47;
+      firearm.magazine.position.set(-.042*removed, -.090-.35*removed, .035*removed);
+      firearm.replacement.position.set(-.042*(1-inserted), -.090-.35*(1-inserted), .035*(1-inserted));
+      firearm.magazine.rotation.z= -.12*removed;
+      firearm.replacement.rotation.z= -.12*(1-inserted);
+      firearm.topRound.visible=weapon.loaded>0;
       const seat=reloading?Math.sin(Math.PI*ease(p,.73,.85)):0;
       firearm.body.position.y+=seat*.017;
       firearm.body.rotation.z+=seat*.045;
       const settle=reloading?Math.sin(Math.PI*ease(p,.84,.99)):0;
       firearm.body.rotation.x-=settle*.046;
-      const release=reloading && weapon.loaded===0?Math.sin(Math.PI*ease(p,.79,.93)):0;
-      const reach = reloading ? ease(p, 0.08, 0.22) * (1 - ease(p, 0.84, 0.98)) : 0;
-      magazinePoint.copy(firearm.magazine.position);
+      const reach = reloading ? ease(p, .08, .23) * (1 - ease(p, .80, .99)) : 0;
+      magazinePoint.copy(p < .47 ? firearm.magazine.position : firearm.replacement.position);
       magazinePoint.applyMatrix4(firearm.grip.matrix);
       firearm.left.root.position.set(
-        THREE.MathUtils.lerp(-.036, magazinePoint.x - .036, reach),
-        THREE.MathUtils.lerp(-.116, magazinePoint.y + .001, reach)+release*.044,
+        THREE.MathUtils.lerp(-.036, magazinePoint.x - .033, reach),
+        THREE.MathUtils.lerp(-.116, magazinePoint.y + .012, reach),
         THREE.MathUtils.lerp(.011, magazinePoint.z + .006, reach),
       );
-      firearm.left.root.rotation.set(-reach * .40, reach * .20, -.10 + reach * .52);
-      fitArm(rightArm, firearm.right.wrist, rightBase);
-      fitArm(leftArm, firearm.left.wrist, leftBase);
+      firearm.left.root.rotation.set(-reach * .22, reach * .13, -.10 - reach * .25);
+      fitActionArm(rightArm, firearm.right.wrist, rightBase, reload);
+      fitActionArm(leftArm, firearm.left.wrist, leftBase, reach);
       return;
     }
 

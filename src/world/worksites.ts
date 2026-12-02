@@ -79,9 +79,13 @@ export function buildWorksites(root: THREE.Group, m: Materials, solids: Solid[],
     }
   }
   function table(x: number, z: number, width: number, depth: number, y: number, material: THREE.Material) {
-    solid([x, y + .51, z], [width, 1.02, depth], material, .05);
-    box(root, m.zinc, width + .09, .065, depth + .08, x, y + 1.047, z, .02);
-    for (const dx of [-.32, .32]) box(root, m.steel, .26, .063, .055, x + dx * width, y + .74, z + depth / 2);
+    solid([x, y + 1.047, z], [width + .09, .065, depth + .08], m.zinc, .02);
+    for (const side of [-1,1]) {
+      const legX = x + side * (width / 2 - .19);
+      solid([legX, y + .507, z], [.21, 1.014, depth - .12], material, .027);
+      box(root, m.steel, .25, .06, depth - .07, legX, y + .03, z, .013);
+    }
+    box(root, material, width - .22, .11, .10, x, y + .934, z - depth * .38, .018);
   }
   function screen(x: number, y: number, z: number, width: number) {
     box(root, dark, width, .65, .12, x, y, z, .037);

@@ -86,14 +86,14 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder,s
     stock(x,1.05,z,z>113?foodPacket:green);
   solid([-75.78,.78,106.15],[1.46,1.56,.62],m.steel,.045);
   for (const y of [.40,.84,1.28]) {
-    box(root,green,1.37,.07,.16,-75.78,y,106.52,.018);
-    for (const x of [-76.22,-75.80,-75.38]) stock(x,y+.035,106.56,y<.8?orange:foodPacket);
+    box(root,green,1.37,.07,.42,-75.78,y,106.62,.018);
+    for (const x of [-76.22,-75.80,-75.38]) stock(x,y+.035,106.64,y<.8?orange:foodPacket);
   }
   counter(-69.25,0,113.7,1.75,1.65,blue);
   solid([-65.05,1.04,110.1],[1.06,2.08,3.19],m.steel,.04);
   for(const h of [.52,1.04,1.56]){
-    box(root,blue,.17,.096,3.02,-65.62,h,110.1);
-    for(let i=0;i<4;i++)box(root,cream,.20,.23,.40,-65.61,h+.17,109+i*.72,.04);
+    box(root,blue,.38,.096,3.02,-65.72,h,110.1);
+    for(let i=0;i<4;i++)box(root,cream,.20,.23,.40,-65.72,h+.163,109+i*.72,.04);
   }
   solid([-68.2,1.13,106.42],[4.78,2.25,.48],green,.025);
   for(let i=0;i<6;i++)box(root,m.zinc,.24,.65+(i%2)*.14,.09,-70.1+i*.75,1.43,106.73,.02);

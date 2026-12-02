@@ -60,6 +60,9 @@ export function buildInn(root: THREE.Group, m: Materials, solids: Solid[], solid
     cylinder(root,pine,.15,.042,x,base+.021,z,12);
     cylinder(root,m.zinc,.024,.31,x,base+.18,z,10);
     cylinder(root,bulb,.142,.16,x,base+.37,z,12);
+    const light = new THREE.PointLight(0xffcd95, 7, 3.5, 2);
+    light.position.set(x,base+.29,z);
+    root.add(light);
   }
   function fabric(x:number,base:number,z:number,w:number,depth:number,mat:THREE.Material) {
     box(root,mat,w,.021,depth,x,base+.011,z,.008);
@@ -226,6 +229,9 @@ export function buildInn(root: THREE.Group, m: Materials, solids: Solid[], solid
   cylinder(root,pine,.22,.075,85.44,y+.038,128.28,13);
   cylinder(root,m.zinc,.029,1.58,85.44,y+.82,128.28,10);
   cylinder(root,bulb,.22,.30,85.44,y+1.61,128.28,12);
+  const loungeLamp = new THREE.PointLight(0xffd6a8, 13, 4.8, 2);
+  loungeLamp.position.set(85.44,y+1.44,128.28);
+  root.add(loungeLamp);
   // A self-service tea cabinet belongs beside the lounge seating.
   solid([85.50,y+.43,126.36],[.74,.86,1.76],pine,.045);
   box(root,timber,.81,.072,1.84,85.50,y+.881,126.36,.029);
@@ -238,7 +244,7 @@ export function buildInn(root: THREE.Group, m: Materials, solids: Solid[], solid
     suitcase(85.85,y+.90,z,1.24,ochre);
   }
   rack(93.76,y,114.31,3.06,blue);
-  for (const [dx,dy,mat] of [[-.84,.23,blue],[.55,.77,red],[-.62,1.31,pine]] as const)
+  for (const [dx,dy,mat] of [[-.84,.225,blue],[.55,.765,red],[-.62,1.305,pine]] as const)
     suitcase(93.76+dx,y+dy,114.31,.74,mat);
   solid([94.78,y+.22,118.40],[1.54,.16,.74],m.steel,.045);
   for (const x of [94.24,95.32]) {

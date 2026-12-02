@@ -189,8 +189,6 @@ export function buildRoomFixture(root: THREE.Group, m: Materials, solid: BuildSo
         }
       }
       if (role === 'break' || role === 'seating') {
-        body(0,.23,.58,1.68,.45,.37,accent);
-        block(0,.54,.64,1.56,.17,.34,m.ceramic);
         block(.54,1.093,-.14,.35,.058,.22,accent);
         const [cx,cy,cz]=at(-.57,1.128,-.12);
         cylinder(root,m.ceramic,.074,.125,cx,cy,cz,10);
@@ -203,6 +201,15 @@ export function buildRoomFixture(root: THREE.Group, m: Materials, solid: BuildSo
       }
     }
   }
+}
+
+export function buildWaitingBench(m: Materials, solid: BuildSolid, site: FixtureSite, accent: THREE.Material) {
+  const x = site.x - site.nx * .39, z = site.z - site.nz * .39;
+  const size = (w: number, h: number, d: number): Vec3 => site.nx === 0 ? [w,h,d] : [d,h,w];
+  for (const offset of [-.61,.61])
+    solid([x + site.nz * offset,.21,z - site.nx * offset],size(.10,.42,.43),m.steel,.017);
+  solid([x,.46,z],size(1.56,.095,.52),m.timber,.021);
+  solid([x+site.nx*.18,.68,z+site.nz*.18],size(1.56,.35,.10),accent,.018);
 }
 
 export function roomCase(id: string, role: Fixture, site: FixtureSite): MapInteraction {

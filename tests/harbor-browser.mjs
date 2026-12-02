@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import {residentialPad} from '../src/world/southPlan.ts';
+import {communityPad,residentialPad,transitPad} from '../src/world/southPlan.ts';
+import {parkingPad} from '../src/world/marketPlan.ts';
+import {archivePad,observationPad} from '../src/world/researchAnnexPlan.ts';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
@@ -7,6 +9,9 @@ const root=path.resolve(process.argv[2]??'dist'), output=path.resolve(process.ar
 const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
 try{
   const page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1}),errors=[],checks=[];page.on('pageerror',e=>errors.push(e.message));
+  page.on('console', message => {
+    if (message.type()==='error' && /shader|webgl/i.test(message.text())) errors.push(message.text());
+  });
   await page.route('http://127.0.0.1:4173/**',async route=>{const file=new URL(route.request().url()).pathname.slice(1)||'index.html';await route.fulfill({body:await readFile(path.join(root,file)),contentType:file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html'});});
   // Keep the raid input gate active without giving Chrome control of the host cursor.
   await page.addInitScript(()=>{
@@ -38,7 +43,58 @@ try{
     checks.push({[name]:landed.feet});
   }
   await page.goto('http://127.0.0.1:4173/?qa=1&seed=42',{timeout:90000});await page.locator('#primary:enabled').waitFor({timeout:90000});await page.locator('#primary').evaluate(button=>button.click());await page.waitForFunction(()=>raidQA.state().locked,undefined,{polling:25,timeout:90000});await tick();
-  if(process.argv.includes('--container-pass')){
+  if(process.argv.includes('--dusk-actions')){
+    const press=async key=>{await page.keyboard.down(key);await tick(1);await page.keyboard.up(key);await tick(1);};
+    const click=selector=>page.locator(selector).evaluate(button=>button.click());
+    await pose([-126.3,1.2,27],1.01,-.04);
+    await page.evaluate(()=>document.dispatchEvent(new MouseEvent('mousedown',{button:0})));
+    await tick(3);
+    await page.evaluate(()=>document.dispatchEvent(new MouseEvent('mouseup',{button:0})));
+    await tick(36);
+    assert.equal((await state()).weapon.loaded,7);
+    await press('r');
+    let frame=0;
+    for(const [name,progress] of [['reach',.18],['extract',.32],['insert',.64],['seat',.79]]){
+      while((await state()).weapon.actionProgress<progress && frame++<180)await tick(1);
+      assert.equal((await state()).weapon.action,'reloading');
+      await screenshot('reload-'+name);
+    }
+    await tick(100);
+    assert.equal((await state()).weapon.loaded,8);
+    assert.equal((await state()).weapon.reserve,14);
+    for (const [item, marks] of [['medkit',[21,46,86,126]],['healing-injector',[20,53,94,149]]]){
+      await press('Escape');
+      if(await page.locator('#creative-toggle').getAttribute('aria-pressed')==='false'){
+        await click('#creative-toggle');
+        if(await page.locator('#creative-flight').isChecked())await click('#creative-flight');
+      }
+      await page.selectOption('#creative-item',item);
+      await click('#creative-give');
+      await click('#primary');await tick();
+      const entry=(await state()).backpack.find(e=>e.item===item);
+      assert.ok(entry,item);
+      await press('Tab');
+      const tile=page.locator('[data-entry="'+entry.id+'"]').first();
+      await tile.evaluate(button=>button.click());
+      const use=page.getByRole('button',{name:'使用',exact:true});
+      await use.evaluate(button=>button.click());
+      await page.waitForFunction(()=>raidQA.state().locked,undefined,{polling:25});
+      let elapsed=0;
+      for(const mark of marks){
+        await tick(mark-elapsed-1);
+        await screenshot(item+'-'+mark);
+        assert.match(await page.locator('#weapon-action').textContent(), /%/);
+        elapsed=mark;
+      }
+      await tick(80);
+      await press('Escape');
+      await click('#creative-toggle');
+      await click('#primary');await tick();
+    }
+    assert.deepEqual(errors,[]);
+    await writeFile(path.join(output,'report.json'),JSON.stringify({errors,pointerLock:'simulated'},null,2));
+    console.log('Dusk reload and medical poses captured.');
+  }else if(process.argv.includes('--container-pass')){
     const press=async key=>{await page.keyboard.down(key);await tick(1);await page.keyboard.up(key);await tick(1);};
     const ammo=async()=>page.locator('.ammo-count strong, .ammo-count small').allTextContents();
     await pose([-141,-.8,34],Math.PI);
@@ -157,6 +213,21 @@ try{
       ['south-inn-approach',[90,0,142.18],[102.5,140]],
       ['south-pharmacy',[-66,1.6,143.2],[-72,135.5]],
       ['south-residence',[-129,residentialPad.height,134.5],[-140,134.5]],
+      ['dock-workshop',[-162,0,25],[-166,33]],
+      ['freight-sortation',[-78,0,13],[-82,-7]],
+      ['logistics-offices',[10,0,-20],[5.3,-19]],
+      ['western-foothill-road',[-106,0,-108],[-90,-107]],
+      ['northern-civic-exterior',[-118,0,-153],[-143,-185]],
+      ['south-community-clinic',[36,communityPad.height,121.5],[47.3,121]],
+      ['south-community-waiting',[37.2,communityPad.height,128.6],[44,131]],
+      ['south-transit',[133.3,transitPad.height,122],[141,127]],
+      ['south-market',[-68,0,115],[-73,112.4]],
+      ['south-parking',[197,parkingPad.height,131],[205,139]],
+      ['east-switchgear',[127,0,-7],[136,-4]],
+      ['east-control-room',[203,0,-28],[194,-33]],
+      ['research-observation',[84,observationPad.height,-140],[88,-147]],
+      ['research-annex',[197,archivePad.height,-147],[190,-143]],
+      ['southern-street',[-52,0,140],[-49,144]],
     ];
     for(const [name,feet,[x,z]] of views){
       await pose(feet,Math.atan2(feet[0]-x,feet[2]-z),-.065);

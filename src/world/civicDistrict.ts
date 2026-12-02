@@ -82,7 +82,10 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
   function wallZ(z:number,x1:number,x2:number,y:number,h:number,mat:THREE.Material){if(x2-x1>.01)solid((x1+x2)/2,y+h/2,z,x2-x1,h,.21,mat);}
   function entryX(x:number,z1:number,z2:number,y:number,h:number,z:number,w:number,mat:THREE.Material){wallX(x,z1,z-w/2,y,h,mat);wallX(x,z+w/2,z2,y,h,mat);solid(x,y+2.3+(h-2.3)/2,z,.23,h-2.3,w,mat);for(const dz of [-w/2,w/2])b(x,y+1.15,z+dz,.30,2.3,.12,slate);}
   function counter(x:number,y:number,z:number,w=2.4,d=.9,mat=slate){solid(x,y+.47,z,w,.94,d,mat,.045);b(x,y+.98,z,w+.08,.045,d+.07,wood,.02);for(const dx of [-w*.29,w*.29])b(x+dx,y+.54,z+d/2+.015,w*.24,.46,.025,cream,.025);}
-  function seat(x:number,y:number,z:number,w=2.6,mat=sage){solid(x,y+.39,z,w,.78,.88,mat,.08);b(x,y+.63,z-.32,w-.045,.47,.20,slate,.035);}
+  function seat(x:number,y:number,z:number,w=2.6,mat=sage,facing=1){
+    solid(x,y+.23,z,w,.46,.88,mat,.08);
+    solid(x,y+.65,z-facing*.32,w-.045,.47,.20,slate,.035);
+  }
   function bed(x:number,y:number,z:number,mat=sage){solid(x,y+.26,z,1.4,.52,2.1,slate,.03);b(x,y+.60,z,1.35,.16,2.03,cream,.05);b(x,y+.72,z+.33,1.32,.08,1.26,mat,.03);b(x,y+.77,z-.62,1.24,.16,.52,cream,.04);}
   function lamp(x:number,y:number,z:number){b(x,y,z,1.3,.08,.22,light,.02);const l=new THREE.PointLight(0xe5f6dd,22,8,1.7);l.position.set(x,y-.15,z);group.add(l);}
   function ramp(x1:number,x2:number,z1:number,z2:number,axis:0|2,start:number,y:number,grade:number){const slope:Slope={axis,start,height:y,gradient:grade};const g=new THREE.BoxGeometry(x2-x1,.18,z2-z1);g.translate((x1+x2)/2,-.09,(z1+z2)/2);const p=g.getAttribute('position');for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+y+((axis===0?p.getX(i):p.getZ(i))-start)*grade);g.computeVertexNormals();mesh(group,g,slate);solids.push({min:[x1,-.18,z1],max:[x2,0,z2],floor:true,walkSurface:true,slope,surface:'concrete'});}
@@ -127,7 +130,7 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
   const canopy=b(-140,y+5.43,-179,27.8,.34,24.0,purple,.08);canopy.rotation.x=.045;
   for(const z of [-187,-181,-175]){b(nx2+.13,y+3.45,z,.045,1.1,4.7,glass,.035);b(nx1-.13,y+3.45,z,.045,1.1,4.7,glass,.03);}
   for(const x of [nx1,nx2]){for(const [a,c] of [[nz1,-181],[-177,nz2]]){b(x+(x===nx1?-.13:.13),y+.49,(a+c)/2,.08,.88,c-a,slate);for(let z=a+1;z<c-.5;z+=2.8)b(x+(x===nx1?-.17:.17),y+1.94,z,.085,2.12,.13,slate);}b(x+(x===nx1?-.85:.85),y+3.54,-179,2.8,.18,5.1,purple,.06);}
-  counter(-149,y,-179,3.5,1.1);counter(-136,y,-185,3.4,.95);for(const x of [-146,-138,-132])seat(x,y,-172.1,3.1,blue);
+  counter(-149,y,-179,3.5,1.1);counter(-136,y,-185,3.4,.95);for(const x of [-146,-138,-132])seat(x,y,-172.1,3.1,blue,-1);
   wallX(-143.2,nz1,-182.7,y,3.18,cream);
   wallZ(-182.7,-143.2,-137.32,y,3.18,cream);
   wallZ(-182.7,-134.68,nx2,y,3.18,slate);
@@ -160,7 +163,7 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
   // N5 early exploration anchor: an observation station with a usable upper room.
   const {minX:ox1,maxX:ox2,minZ:oz1,maxZ:oz2}=observatory,top=observatoryUpperY;
   wallZ(oz1,ox1,ox2,y,3.2,slate);wallZ(oz2,ox1,ox2,y,3.2,slate);wallX(ox1,oz1,oz2,y,3.2,cream);entryX(ox2,oz1,oz2,y,3.2,-204,3.0,cream);
-  counter(-141,y,-204,3.1,.9);seat(-139,y,-199,3.0,blue);
+  counter(-141,y,-204,3.1,.9);seat(-139,y,-199,3.0,blue,-1);
   // Interior stair is along north wall and the second storey slab leaves a true well.
   const sx1=-150,sx2=-145,low=-198,high=-211,grade=(top-y)/(high-low);
   ramp(sx1,sx2,high,low,2,low,y,grade);for(let z=high+.26;z<low;z+=.55)b(-147.5,y+(z-low)*grade+.022,z,4.65,.026,.10,m.safety);

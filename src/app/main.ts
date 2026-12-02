@@ -66,7 +66,7 @@ async function startGame() {
   renderer.info.autoReset = false;
   const worldScene = new THREE.Scene();
   worldScene.background = new THREE.Color(0xb2cde1);
-  worldScene.fog = new THREE.FogExp2(0xb2cde1, 0.0042);
+  worldScene.fog = new THREE.FogExp2(0xc5a5ab, 0.0035);
   const headlamp=new THREE.SpotLight(0xfff3d8,0,24,.46,.62,1.45);worldScene.add(headlamp,headlamp.target);
 
   const weaponScene = new THREE.Scene();
@@ -273,7 +273,7 @@ async function startGame() {
     }
     viewmodel.update(0, frame.weapon, false);
     worldScene.add(map.scene);
-    rendering.bindMap(map.scene);
+    rendering.bindMap(map.scene,map.blockedDistance);
     tacticalMap.reset();
     notice = '';
     accumulator = noticeTime = hitTime = hurtTime = ammoTime = footstepTime = 0;
@@ -689,7 +689,7 @@ async function startGame() {
     run.viewmodel.present();
     const target = findInteraction(map, raid.targets, raid.consumed, player.eye, player.direction);
     run.containers.updateHighlights(renderer,player.eye,target?.id,raid.consumed);
-    rendering.render(underground,map.blockedDistance(player.eye,[0,1,0],9)!==null);
+    rendering.render();
     const countdown = raid.countdown;
     const exit = raid.exitAt(player.feet);
     const reason = exit && raid.blockedReason(exit);

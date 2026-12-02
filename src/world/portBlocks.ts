@@ -3,7 +3,7 @@ import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder, gableRoof, mesh } from './detail/geometry.ts';
 import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import { streetLots, type DistrictName, type Fixture, type Roof, type Side, type StreetLot } from './portLots.ts';
-import { buildRoomFixture, doorHeight, doorWidth, fittingCase, roomCase, type BuildSolid, type FixtureSite, type ShopRooms } from './shopRooms.ts';
+import { buildRoomFixture, buildWaitingBench, doorHeight, doorWidth, fittingCase, roomCase, type BuildSolid, type FixtureSite, type ShopRooms } from './shopRooms.ts';
 
 type Room = 'a' | 'b' | 'c';
 type Point = { x: number; z: number };
@@ -174,6 +174,9 @@ export function* buildPortBlocks(root:THREE.Group,m:Materials,solid:BuildSolid) 
           box(root,cell.room==='b'?m.steel:accent,width,.18,depth,cell.x,h+.38,cell.z,.026);
         }
         box(root,lamp,Math.min(1.60,cellW*.51),.055,.14,cell.x,h-.042,cell.z);
+        const fixture = new THREE.PointLight(0xe8e7d1, 24, 6.8, 2);
+        fixture.position.set(cell.x,h-.23,cell.z);
+        root.add(fixture);
       }
 
       for (const [edgeIndex,edge] of plan.edges.entries()) {
@@ -218,6 +221,7 @@ export function* buildPortBlocks(root:THREE.Group,m:Materials,solid:BuildSolid) 
       for(const {role,wall} of plan.fittings){
         const search=fittingCase('street-'+id+'-'+wall.cell.room+'-furniture',role,wall);
         if(search)result.cases.push(search);
+        else if (role === 'seating' || role === 'break') buildWaitingBench(m,solid,wall,accent);
         else buildRoomFixture(root,m,solid,role,wall,accent);
       }
       const post=plan.fixtures[1].cell;

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder, mesh, strut } from './detail/geometry.ts';
 import { enamel, emissive, type Materials } from './detail/materialLibrary.ts';
+import { roads, footpaths } from './roads.ts';
+import { createWorldQueries, type Solid } from './worldQueries.ts';
 
 // Surveyed spaces beside the arterials and between shop streets. Each occupies at most 10 × 8 metres.
 const courts = [
@@ -11,11 +13,29 @@ const courts = [
   [9,43],
 ] as const;
 type Builder=(at:Vec3,size:Vec3,material:THREE.Material,bevel?:number)=>THREE.Mesh;
-export function buildStreetCourts(root:THREE.Group,m:Materials,solid:Builder){
+export function buildStreetCourts(root:THREE.Group,m:Materials,solid:Builder,solids:Solid[],reserved:readonly Vec3[]){
   const mint=enamel(0x4ea9a1),blue=enamel(0x657ca6),leaf=enamel(0x458e79),tip=enamel(0x8cc194);
   const lamp=emissive(0xbcfff1,.45), canopy=new THREE.IcosahedronGeometry(1,1);
   function beam(a:Vec3,b:Vec3,w:number,mat:THREE.Material){strut(root,mat,new THREE.Vector3(...a),new THREE.Vector3(...b),w,w);}
-  courts.forEach(([x,z],i)=>{
+  const placed: [number,number][] = [];
+  const world = createWorldQueries(solids);
+  const shifts = [[0,0],[0,4],[0,-4],[5,0],[-5,0],[5,5],[-5,5],[5,-5],[-5,-5],[0,9],[0,-9],[10,0],[-10,0]];
+  const lanes = [...roads,...footpaths];
+  courts.forEach(([cx,cz],i)=>{
+    const site = shifts.map(([dx,dz])=>[cx+dx,cz+dz] as const).find(([x,z])=>{
+      if (lanes.some(lane=>x+5>lane.x1&&x-5<lane.x2&&z+4>lane.z1&&z-4<lane.z2) ||
+          placed.some(([px,pz])=>Math.abs(px-x)<10&&Math.abs(pz-z)<8) ||
+          reserved.some(([rx,ry,rz])=>ry<3&&Math.abs(rx-x)<5.7&&Math.abs(rz-z)<4.7)) return false;
+      for (const dx of [-4.6,-2.3,0,2.3,4.6]) for (const dz of [-3.65,0,3.65]) {
+        const point: Vec3 = [x+dx,0,z+dz];
+        const floor = world.groundHeight?.([point[0],.25,point[2]],.1);
+        if (floor == null || Math.abs(floor)>.04 || !world.bodyClear?.(point,.32,3.6)) return false;
+      }
+      return true;
+    });
+    if (!site) return;
+    const [x,z]=site;
+    placed.push([x,z]);
     const flip=i%2?1:-1, type=i%3;
     box(root,m.concrete,9.8,.035,7.8,x,.024,z);
     for(const dx of [-3.9,3.9])box(root,m.safety,.15,.016,2.15,x+dx,.054,z+2.36);
@@ -30,6 +50,9 @@ export function buildStreetCourts(root:THREE.Group,m:Materials,solid:Builder){
         roof.rotation.x=side*.13;
       }
       box(root,lamp,6.5,.075,.12,x,3.32,z-.35);
+      const fixture = new THREE.PointLight(0xd8eee5, 21, 6.2, 2);
+      fixture.position.set(x,3.17,z-.35);
+      root.add(fixture);
       for(const dx of [-1.73,1.73]){
         solid([x+dx,.24,z-.74],[2.13,.48,.60],m.steel,.08);
         box(root,m.timber,2.24,.12,.73,x+dx,.52,z-.74,.04);
@@ -68,4 +91,5 @@ export function buildStreetCourts(root:THREE.Group,m:Materials,solid:Builder){
       box(root,m.timber,3.05,.11,.79,x,.55,z+2.31,.035);
     }
   });
+  return placed;
 }

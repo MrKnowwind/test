@@ -31,10 +31,10 @@ export function buildSouthDistrict(root: THREE.Group, m: Materials, solids: Soli
     solid([x,y+.51,z],[w,1.02,d],material,.055);
     box(root,m.timber,w+.10,.05,d+.10,x,y+1.02,z,.025);
   }
-  function bench(x:number,y:number,z:number,w:number,material:THREE.Material) {
+  function bench(x:number,y:number,z:number,w:number,material:THREE.Material, back=1) {
     solid([x,y+.25,z],[w,.5,.67],material,.08);
     box(root,m.timber,w+.08,.075,.70,x,y+.51,z,.025);
-    box(root,material,w,.40,.08,x,y+.72,z+.29,.025);
+    solid([x,y+.72,z+back*.29],[w,.40,.08],material,.025);
   }
   function light(x:number,y:number,z:number,color:number) {
     box(root,lamp,2.0,.11,.26,x,y,z,.02);
@@ -138,7 +138,8 @@ export function buildSouthDistrict(root: THREE.Group, m: Materials, solids: Soli
   desk(47.5,y,121.5,2.8,1.05,green);
   desk(38.2,y,129.5,2.6,.90,blue);
   desk(47.5,y,129.6,2.8,1.05,orange);
-  for (const z of [128.25,130.85]) bench(42,y,z,1.9,orange);
+  // Waiting seats sit on either side of the clinic cross-passage, facing the service area.
+  for (const x of [40.1,44.2]) bench(x,y,131.38,1.74,orange);
   for (const x of [48.3,49.45]) {
     solid([x,y+.92,119.05],[.88,1.84,.71],blue,.04);
     box(root,cream,.68,.24,.10,x,y+1.32,119.42,.02);
@@ -175,15 +176,15 @@ export function buildSouthDistrict(root: THREE.Group, m: Materials, solids: Soli
   box(root,cream,16.2,.16,17.2,139,ty+3.96,121.8,.05);
   for (const x of [133,145]) solid([x,ty+1.91,131.2],[.20,3.82,.22],m.zinc);
   box(root,blue,14.4,.19,3.25,139,ty+3.63,130.3,.055);
-  for (const x of [136,141.1]) bench(x,ty,124.9,3.05,blue);
+  for (const x of [136,141.1]) bench(x,ty,124.9,3.05,blue,-1);
   for (const [x,z] of [[134.15,113.8],[144.92,128.64]]) {
     solid([x,ty+.37,z],[.51,.74,.48],m.steel,.055);
     box(root,orange,.55,.10,.52,x,ty+.79,z,.038);
     box(root,m.rubber,.23,.022,.18,x,ty+.85,z,.018);
   }
   box(root,paving,8.67,.025,2.07,139.95,ty+.018,124.92);
-  box(root,green,.69,.37,.44,135.45,ty+.74,124.92,.095);
-  box(root,m.zinc,.23,.04,.05,135.45,ty+.94,124.90,.014);
+  box(root,green,.69,.37,.44,135.45,ty+.733,124.92,.095);
+  box(root,m.zinc,.23,.04,.05,135.45,ty+.938,124.90,.014);
   desk(136,ty,116.2,3.25,1.05,blue);
   desk(142,ty,127.3,3.45,.97,cream);
   box(root,m.steel,.49,.045,.39,137.03,ty+1.07,115.96,.022);

@@ -186,8 +186,11 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchab
       b(xx,y-.052,z,.17,.063,d-.20,navy,.024);
       b(xx,y-.088,z,.08,.023,d-.33,light,.009);
     }
-    const fixture=new THREE.PointLight(color,23,8.5,1.8);
-    fixture.position.set(x,y-.29,z);group.add(fixture);
+    for (const side of [-1,1]) {
+      const fixture=new THREE.PointLight(color,16,7,2);
+      fixture.position.set(x+side*(w*.5-.22),y-.25,z);
+      group.add(fixture);
+    }
   }
   function bed(x:number,y:number,z:number,mat=carpet,width=1.35) {
     contactShade(group,x,y+.030,z,width+.55,2.53);
@@ -207,10 +210,12 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchab
       b(x,y+h,z+.349,.61,.135,.022,wood,.016);
       b(x,y+h,z+.372,.16,.023,.034,m.zinc,.007);
     }
-    b(x-.22,y+1.39,z-.350,.18,.205,.07,navy,.022);
-    b(x-.22,y+1.36,z-.291,.16,.092,.060,readingLight,.016);
-    const light=new THREE.PointLight(0xffdb9c,5.8,4.3,2);
-    light.position.set(x-.22,y+1.34,z-.22);
+    b(x-.23,y+.701,z-.215,.16,.047,.14,navy,.016);
+    cylinder(group,brass,.018,.25,x-.23,y+.837,z-.215,12);
+    b(x-.23,y+.965,z-.196,.18,.105,.17,navy,.022);
+    b(x-.23,y+.913,z-.196,.135,.018,.125,readingLight,.013);
+    const light=new THREE.PointLight(0xffdb9c,6.5,3.2,2);
+    light.position.set(x-.23,y+.88,z-.196);
     group.add(light);
   }
   function wardrobe(x:number,y:number,z:number,room:string) {
@@ -366,7 +371,24 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchab
     const accent=[navy,wood,carpet,coral,blue,teal,navy,safety][i];
     b(-220,base+.017,(a+c)/2,17.5,.024,c-a-.45,i===4?aisle:i===0||i===5?serviceTile:carpet);
     for(const [lo,hi] of [[a+.15,z-1.2],[z+1.2,c-.15]])if(hi>lo)b(-211-.11,base+.63,(lo+hi)/2,.045,.85,hi-lo,accent);
-    if(i!==2&&i!==3&&i!==4)counter(-225,base,z,2.4,1.1);
+    if(i===0){
+      counter(-225.51,base,z,3.28,1.02);
+      b(-226.16,base+1.047,z,.66,.073,.72,m.zinc,.018);
+      b(-226.17,base+1.10,z-.21,.55,.033,.13,navy,.016);
+    } else if(i===1){
+      counter(-225.51,base,z,3.28,.92);
+      for (const dz of [-.21,.14]) cylinder(group,white,.15,.048,-226.16,base+1.033,z+dz,18);
+    } else if(i===5){
+      counter(-225.39,base,z,3.10,.88);
+      for(const layer of [0,1,2]) b(-225.91,base+1.06+layer*.076,z,.58,.082,.44,layer===1?blue:linen,.025);
+    } else if(i===6){
+      counter(-225.51,base,z,3.28,.94);
+      cylinder(group,brass,.09,.27,-226.15,base+1.145,z-.12,12);
+      for(const dx of [-.12,.13]) cylinder(group,white,.057,.096,-226.10+dx,base+1.057,z+.22,12);
+    } else if(i===7){
+      counter(-225.51,base,z,3.28,.96);
+      b(-226.05,base+1.075,z,.53,.14,.40,teal,.022);
+    }
     if(i!==2&&i!==3)for(const zz of [a+(c-a)*.27,a+(c-a)*.73])
       ceilingBay(-220,upper-.30,zz,11.9,Math.min(3.55,(c-a)*.25),i===0||i===5?0xcff1ec:0xffe3b5);
     if(i===0){ // Kitchen: galley runs, cold units, double preparation islands.
@@ -539,6 +561,11 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchab
   for(const z of [-46.96,-39,-31,-23.04]){
     b(-197.7,upper+2.54,z,14.5,.095,.19,navy,.014);
     b(-197.7,upper+2.475,z,9.4,.038,.066,light,.006);
+    for (const x of [-200.6,-194.8]) {
+      const fixture = new THREE.PointLight(0xffe3bd, 13, 6.3, 2);
+      fixture.position.set(x,upper+2.29,z);
+      group.add(fixture);
+    }
   }
   // Higher bridge and distinctive profile, with navigation glass rather than signage.
   solid(-209,upper+2.5,-86.5,27,4.9,8.0,white,.22);b(-209,upper+3.5,-90.53,23,1.55,.08,blue,.04);b(-209,upper+3.87,-82.44,23,1.4,.08,glass,.05);
