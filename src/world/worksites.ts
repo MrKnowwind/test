@@ -196,12 +196,28 @@ export function buildWorksites(root: THREE.Group, m: Materials, solids: Solid[],
       solid([3.46, 1.12, z], [1.05, 2.24, 1.9], blue, .045);
       for (const y of [.42, 1.03, 1.70]) box(root, cream, .06, .20, 1.65, 4.01, y, z);
     }
-    solid([15.18, .45, -22.15], [2.06, .90, 3.16], m.timber, .085);
-    for (const z of [-23.4, -21.05]) solid([13.62, .25, z], [.68, .50, .72], slate, .05);
     wallX(13.17, -24.75, -20.42, 0, 2.93, glass);
     wallX(17.15, -24.75, -20.42, 0, 2.93, cream);
-    box(root, glass, 2.88, .092, .77, 15.15, .948, -22.15);
+    const meetingX=15.16, meetingZ=-22.91;
+    box(root,teal,3.37,.017,3.01,meetingX,.021,meetingZ,.025);
+    solid([meetingX,.76,meetingZ],[1.28,.075,2.18],m.timber,.036);
+    for(const z of [-23.62,-22.20]){
+      solid([meetingX,.361,z],[.19,.72,.132],slate,.023);
+      box(root,m.zinc,.57,.061,.23,meetingX,.034,z,.018);
+    }
+    box(root,dark,.15,.018,.76,meetingX,.805,meetingZ,.008);
+    for (const side of [-1,1]) for (const z of [-23.71,-22.69]) {
+      const x=meetingX+side*1.02;
+      for(const dz of [-.19,.19])for(const dx of [-.17,.17])
+        solid([x+dx,.218,z+dz],[.049,.436,.049],m.zinc,.009);
+      solid([x,.47,z],[.46,.102,.49],blue,.032);
+      solid([x+side*.192,.732,z],[.079,.43,.45],blue,.034);
+      box(root,cream,.24,.012,.19,meetingX+side*.29,.806,z+.16,.008);
+      cylinder(root,slate,.044,.098,meetingX+side*.29,.846,z-.11,12);
+    }
     box(root, slate, 2.78, 1.17, .11, 15.12, 1.93, -24.73);
+    box(root,dark,2.57,.95,.04,15.12,1.98,-24.655,.023);
+    box(root,indicator,.30,.024,.009,16.12,1.542,-24.63,.004);
 
     deck(west + .13, 17.10, north + .13, south - .13, upper, m.timber);
     deck(17.10, east - .13, north + .13, officeStair.topZ, upper, m.timber);

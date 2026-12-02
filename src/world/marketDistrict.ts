@@ -17,6 +17,9 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder,s
   const green=finish(0x578678,'metal'), orchid=finish(0x807598,'metal'), glass=enamel(0x456677);
   const mint=emissive(0xc0ffe7,.6), amber=emissive(0xffdfa1,.52);
   const counterTop=finish(0xb0bdaf,'concrete');
+  const storefrontPane=new THREE.MeshStandardMaterial({
+    color:0xadd3d4,transparent:true,opacity:.26,depthWrite:false,roughness:.25,
+  });
 
   function wallZ(z:number,x1:number,x2:number,y:number,h:number,mat:THREE.Material) {
     solid([(x1+x2)/2,y+h/2,z],[x2-x1,h,.24],mat,.022);
@@ -41,8 +44,11 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder,s
   }
   const foodPacket=enamel(0xccad70);
   function stock(x:number,y:number,z:number,mat:THREE.Material,width=.32) {
-    box(root,mat,width,.29,.34,x,y+.145,z,.025);
-    box(root,cream,width*.59,.068,.012,x,y+.17,z+.174,.008);
+    box(root,mat,width,.268,.33,x,y+.134,z,.017);
+    for(const h of [.025,.249]) box(root,m.rubber,width-.018,.022,.014,x,y+h,z+.164,.005);
+    box(root,cream,width*.58,.070,.009,x,y+.16,z+.168,.006);
+    for(let n=0;n<5;n++)box(root,m.steel,.009+(n%2)*.004,.033,.008,x+(n-2)*.023,y+.156,z+.174,.002);
+    box(root,mat,width-.032,.026,.308,x,y+.272,z,.010);
   }
   const sidewalk=enamel(0xb6b39c);
   for(const {minX,maxX,minZ,maxZ} of marketAprons)
@@ -59,13 +65,25 @@ export function buildMarketDistrict(root:THREE.Group,m:Materials,solid:Builder,s
     }
     if(i===2)wallX(maxX,minZ,maxZ,0,h,cream);
     wallZ(minZ,minX,maxX,0,h,cream);
-    doorZ(maxZ,minX,maxX,0,h,entryX,2.4,tint);
-    for(const bx of [minX+.65,maxX-.65]){
-      box(root,glass,1.05,1.10,.065,bx,1.55,maxZ+.15,.035);
-      box(root,cream,1.23,.12,.29,bx,.98,maxZ+.23,.035);
+    const entryEdges=[entryX-1.2,entryX+1.2];
+    wallZ(maxZ,entryEdges[0],entryEdges[1],2.45,h-2.45,tint);
+    for(const edge of entryEdges)box(root,m.zinc,.14,2.45,.32,edge,1.225,maxZ);
+    for(const [a,c] of [[minX,entryEdges[0]],[entryEdges[1],maxX]]){
+      const px=(a+c)/2,w=c-a-.40;
+      wallZ(maxZ,a,c,0,1.06,tint);
+      wallZ(maxZ,a,c,2.12,h-2.12,tint);
+      wallZ(maxZ,a,px-w/2,1.06,1.06,tint);
+      wallZ(maxZ,px+w/2,c,1.06,1.06,tint);
+      solid([px,1.59,maxZ],[w,1.06,.038],storefrontPane).castShadow=false;
+      for (const edge of [-1,1]){
+        box(root,m.zinc,.058,1.078,.20,px+edge*(w/2-.019),1.59,maxZ,.011);
+        box(root,m.zinc,w,.066,.20,px,1.59+edge*.511,maxZ,.011);
+      }
+      box(root,cream,w+.105,.079,.32,px,1.071,maxZ+.046,.013);
     }
     const roof=box(root,i===1?m.steel:tint,width+.32,.23,depth+.4,x,h+.1,z,.05);
     roof.rotation.x=i===1?.045:0;
+    solid([x,h+.012,z],[width-.14,.12,depth-.14],cream,.010);
     const canopyDepth=i===2?2.65:1.78, tilt=i===2?.13:0;
     const projectedHalfDepth=(canopyDepth*Math.cos(tilt)+.18*Math.sin(tilt))/2;
     // Fasten to the exterior wall face. The previous back face could coincide with the room-side wall.

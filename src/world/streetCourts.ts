@@ -13,6 +13,21 @@ const courts = [
   [9,43],
 ] as const;
 type Builder=(at:Vec3,size:Vec3,material:THREE.Material,bevel?:number)=>THREE.Mesh;
+const lanes = [...roads,...footpaths];
+
+function waitingShelterYaw(x:number,z:number) {
+  let best=Infinity,yaw=0;
+  for(const lane of lanes){
+    const dx=THREE.MathUtils.clamp(x,lane.x1,lane.x2)-x;
+    const dz=THREE.MathUtils.clamp(z,lane.z1,lane.z2)-z;
+    const distance=dx*dx+dz*dz;
+    if(distance>=best)continue;
+    best=distance;
+    yaw=Math.abs(dx)>Math.abs(dz)?Math.sign(dx)*Math.PI/2:dz<0?Math.PI:0;
+  }
+  return yaw;
+}
+
 export function buildStreetCourts(root:THREE.Group,m:Materials,solid:Builder,solids:Solid[],reserved:readonly Vec3[]){
   const mint=enamel(0x4ea9a1),blue=enamel(0x657ca6),leaf=enamel(0x458e79),tip=enamel(0x8cc194);
   const lamp=emissive(0xbcfff1,.45), canopy=new THREE.IcosahedronGeometry(1,1);
@@ -22,7 +37,6 @@ export function buildStreetCourts(root:THREE.Group,m:Materials,solid:Builder,sol
   const placed: [number,number][] = [];
   const world = createWorldQueries(solids);
   const shifts = [[0,0],[0,4],[0,-4],[5,0],[-5,0],[5,5],[-5,5],[5,-5],[-5,-5],[0,9],[0,-9],[10,0],[-10,0]];
-  const lanes = [...roads,...footpaths];
   courts.forEach(([cx,cz],i)=>{
     const site = shifts.map(([dx,dz])=>[cx+dx,cz+dz] as const).find(([x,z])=>{
       if (lanes.some(lane=>x+5>lane.x1&&x-5<lane.x2&&z+4>lane.z1&&z-4<lane.z2) ||
@@ -40,29 +54,39 @@ export function buildStreetCourts(root:THREE.Group,m:Materials,solid:Builder,sol
     placed.push([x,z]);
     const flip=i%2?1:-1, type=i%3;
     box(root,m.concrete,9.8,.035,7.8,x,.024,z);
-    for(const dx of [-3.9,3.9])box(root,m.safety,.15,.016,2.15,x+dx,.054,z+2.36);
+    if(type!==0) for(const dx of [-3.9,3.9])box(root,m.safety,.15,.016,2.15,x+dx,.054,z+2.36);
     if(type===0){
-      // Covered dispatch halt with a folded roof, timetable and seats oriented to the road.
+      // Seat backs and the timetable always leave the street-facing apron open.
+      const shelter=new THREE.Group();
+      const yaw=waitingShelterYaw(x,z), cs=Math.round(Math.cos(yaw)), sn=Math.round(Math.sin(yaw));
+      shelter.name='street-waiting-shelter';
+      shelter.position.set(x,0,z);shelter.rotation.y=yaw;root.add(shelter);
+      const part=(mat:THREE.Material,w:number,h:number,d:number,lx:number,ly:number,lz:number,bevel=0)=>
+        box(shelter,mat,w,h,d,lx,ly,lz,bevel);
+      const structure=(lx:number,ly:number,lz:number,w:number,h:number,d:number,mat:THREE.Material,bevel=0)=>
+        solid([x+lx*cs+lz*sn,ly,z-lx*sn+lz*cs],cs===0?[d,h,w]:[w,h,d],mat,bevel);
+      for(const dx of [-3.48,3.48])part(m.safety,.11,.016,1.46,dx,.054,2.5);
       for(const dx of [-3.45,3.45]){
-        solid([x+dx,1.65,z-1.14],[.22,3.30,.25],m.steel,0);
-        beam([x+dx,2.65,z-1.14],[x+dx,3.39,z+.70],.17,mint);
+        structure(dx,1.65,-1.14,.22,3.30,.25,m.steel);
+        part(m.zinc,.34,.09,.38,dx,.083,-1.14,.012);
+        strut(shelter,mint,new THREE.Vector3(dx,2.65,-1.14),new THREE.Vector3(dx,3.39,.70),.17);
       }
       for(const side of [-1,1]){
-        const roof=box(root,side>0?mint:m.ceramic,7.8,.16,1.68,x,3.43,z+side*.80-.33);
+        const roof=part(side>0?mint:m.ceramic,7.65,.16,1.68,0,3.43,side*.80-.33);
         roof.rotation.x=side*.13;
       }
-      box(root,lamp,6.5,.075,.12,x,3.32,z-.35);
+      part(lamp,6.5,.075,.12,0,3.32,-.35);
       const fixture = new THREE.PointLight(0xd8eee5, 21, 6.2, 2);
-      fixture.position.set(x,3.17,z-.35);
-      root.add(fixture);
+      fixture.position.set(0,3.17,-.35);shelter.add(fixture);
       for(const dx of [-1.73,1.73]){
-        solid([x+dx,.24,z-.74],[2.13,.48,.60],m.steel,.08);
-        box(root,m.timber,2.24,.12,.73,x+dx,.52,z-.74,.04);
-        solid([x+dx,.85,z-1.01],[2.24,.62,.12],mint,.04);
+        for(const side of [-1,1])structure(dx+side*.86,.236,-.74,.13,.472,.62,m.steel,.017);
+        structure(dx,.514,-.74,2.20,.104,.71,m.timber,.028);
+        structure(dx,.82,-1.01,2.20,.52,.105,mint,.027);
+        for(const side of [-1,1])part(m.zinc,.032,.34,.031,dx+side*.88,.68,-1.10,.008);
       }
-      solid([x+3.47,1.39,z+.78],[.91,2.78,.38],blue,.08);
-      box(root,m.rubber,.73,1.58,.05,x+3.47,1.61,z+1.0);
-      for(let row=0;row<4;row++)box(root,row===0?lamp:m.zinc,.52-row*.065,.052,.05,x+3.43,2.13-row*.22,z+1.035);
+      structure(3.28,1.39,.78,.86,2.78,.38,blue,.06);
+      part(m.rubber,.73,1.58,.05,3.28,1.61,1.0);
+      for(let row=0;row<4;row++)part(row===0?lamp:m.zinc,.52-row*.065,.052,.05,3.24,2.13-row*.22,1.035);
     }else if(type===1){
       // Cable drums on a low carrier; cheek plates, hub bores, a yoke and two guard bollards.
       const cart=x+flip*.85;

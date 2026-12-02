@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {box,cylinder,mesh,strut} from './detail/geometry.ts';
 import {enamel,emissive,finish,type Materials} from './detail/materialLibrary.ts';
 import {contactShade} from './detail/contactShade.ts';
+import {makeStorageCabinet} from './detail/caseModels.ts';
 import {fixtureCase,type FixtureCase} from './caseFixtures.ts';
 import {dispatchOffice,dispatchUpperY,eastCabins,gangways,shipDeck,shipLevels,shipOutline,sunDeck,westGuestCabins} from './harborPlan.ts';
 import type {Solid,Slope} from './worldQueries.ts';
@@ -21,6 +22,8 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchab
   const parquet=finish(0xa58264,'wood',.84);
   const blueDeck=finish(0x688787,'deck'), enamelCabinet=finish(0xb8cec4,'panel');
   const blackGlass=finish(0x2b475c,'panel'), screen=emissive(0x527c8c,.28);
+  const leafMat=finish(0x52816a,'paint'), leafYoung=finish(0x7ea37b,'paint'), soil=finish(0x504139,'concrete');
+  const leafGeo=new THREE.SphereGeometry(1,7,4);
   const windowGlass=new THREE.MeshStandardMaterial({
     color:0xa7dfdc, transparent:true, opacity:.21, depthWrite:false, roughness:.23, side:THREE.DoubleSide,
   });
@@ -124,12 +127,22 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchab
   function planter(x:number,y:number,z:number,w=1.05,d=.55) {
     solid(x,y+.29,z,w,.58,d,navy,.045);
     b(x,y+.54,z,w+.06,.12,d+.055,brass,.021);
-    b(x,y+.606,z,w-.10,.018,d-.08,oak);
-    for(let i=0;i<7;i++) {
-      const px=x+(i/6-.5)*(w-.25), pz=z+Math.sin(i*2.85)*d*.23;
-      const leaf=mesh(group,new THREE.IcosahedronGeometry(1,0),i%2?upholstery:teal,px,y+.78+(i%3)*.11,pz);
-      leaf.scale.set(.18,.27+(i%3)*.05,.14);
-      leaf.rotation.z=(i-3)*.21;
+    b(x,y+.580,z,w-.10,.053,d-.08,soil,.027);
+    for(const side of [-1,1]) {
+      b(x,y+.098,z+side*d*.497,w-.10,.041,.039,m.zinc,.007);
+      b(x+side*w*.46,y+.29,z+d*.493,.045,.34,.034,brass,.009);
+    }
+    for(const dx of [-.28,0,.28]){
+      const px=x+dx*w;
+      for(let i=0;i<5;i++){
+        const angle=i*Math.PI*.4+dx*2.9;
+        const base=new THREE.Vector3(px,y+.594,z);
+        const tip=new THREE.Vector3(px+Math.cos(angle)*.17,y+.76+(i%3)*.071,z+Math.sin(angle)*.14);
+        strut(group,leafMat,base,tip,.011);
+        const leaf=mesh(group,leafGeo,i%3===0?leafYoung:leafMat,...tip.toArray());
+        leaf.scale.set(.043,.112+(i%3)*.015,.025);
+        leaf.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tip.sub(base).normalize());
+      }
     }
   }
   function console(x:number,y:number,z:number) {
@@ -276,6 +289,13 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchab
   // Reception, three distinct cabins, and a shared lounge.
   counter(-202,base,-62,3.5,.82);
   console(-203.25,base+1.01,-62.04);
+  // Keep the cross-ship passage straight and group arrival furniture south of it.
+  b(-198.4,base+.043,-61.22,14.1,.012,1.96,blueDeck);
+  for(const z of [-62.16,-60.28])b(-198.4,base+.051,z,13.98,.010,.040,brass);
+  for(const x of [-201.5,-199.15,-196.8]){
+    b(x,base+.051,-64.51,.32,.012,.035,brass);
+    b(x,base+.051,-64.31,.035,.012,.42,brass);
+  }
   seat(-199.4,base,-67.9,4.15,.92,1,upholstery);
   seat(-197,base,-56.3,3.4,.92,-1,blue);
   table(-199.5,base,-65.7,1.65,.79);
@@ -722,7 +742,18 @@ export function buildHarbor(root:THREE.Group,m:Materials,solids:Solid[],searchab
     ceilingBay(x,3.69,z,3.32,5.88,0xe0fff2);
   for(const x of [-150,-146,-129,-125])b(x,.02,-71.7,.18,.025,2.5,safety);
   // Repair shed has open frontage and an independent work surface.
-  const rx1=-169,rx2=-158,rz1=19,rz2=35;wallX(rx1,rz1,rz2,0,3.2,navy);wallX(rx2,rz1,rz2,0,3.2,navy);wallZ(rz2,rx1,rx2,0,3.2,navy);for(const x of [rx1+.25,rx2-.25])solid(x,1.6,rz1,.27,3.2,.30,navy);solid(-163.5,3.34,27,11.8,.25,16.7,teal);counter(-166,0,31.4,2.4,.95);for(const z of [24,27,33])solid(-168.25,.62,z,.82,1.24,.85,navy,.045);
+  const rx1=-169,rx2=-158,rz1=19,rz2=35;
+  wallX(rx1,rz1,rz2,0,3.2,navy);wallX(rx2,rz1,rz2,0,3.2,navy);wallZ(rz2,rx1,rx2,0,3.2,navy);
+  for(const x of [rx1+.25,rx2-.25])solid(x,1.6,rz1,.27,3.2,.30,navy);
+  solid(-163.5,3.34,27,11.8,.25,16.7,teal);counter(-166,0,31.4,2.4,.95);
+  for(const [i,z] of [24,27,33].entries()){
+    solid(-168.25,.62,z,.82,1.24,.85,navy,.045).visible=false;
+    const cabinet=makeStorageCabinet(.85,1.24,.82,i);
+    cabinet.position.set(-168.25,0,z);
+    cabinet.rotation.y=Math.PI/2;
+    group.add(cabinet);
+  }
+  for(const z of [22.2,29.25])ceilingBay(-164,3.105,z,2.72,3.25,0xd8f2e8);
   // Dispatch office: ground floor and an open two-storey stair/landing.
   const {minX:dx1,maxX:dx2,minZ:dz1,maxZ:dz2}=dispatchOffice,dy=dispatchUpperY;
   wallX(dx1,dz1,dz2,0,3.28,white);wallX(dx2,dz1,dz2,0,3.28,white);openingZ(dz1,dx1,dx2,0,3.28,-141,3.2);openingZ(dz2,dx1,dx2,0,3.28,-141,3.2);counter(-150,0,49.5,2.6,.76);bench(-134,0,41,3.0);

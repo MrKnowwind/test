@@ -293,7 +293,14 @@ try{
       ['transit-cafe',[153.35,transitPad.height,123.35],[157.8,126.3]],
       ['research-upper-workstation',[24.5,researchUpperY,-161.8],[22.4,-165]],
     ];
-    const selectedViews=process.argv.includes('--room-focus')?views.slice(-4):views;
+    const placementViews=[
+      ['logistics-meeting-room',[15.16,0,-20.85],[15.16,-24.18]],
+      ['market-storefront',[-73.5,0,120.1],[-75.2,117]],
+      ['street-shelter',[10,0,148],[10,143]],
+      ['ship-reception-crossing',[-194.1,.7,-61.22],[-204.5,-61.22]],
+    ];
+    const selectedViews=process.argv.includes('--placement-focus')?placementViews:
+      process.argv.includes('--room-focus')?views.slice(-4):[...views,...placementViews];
     for(const [name,feet,[x,z]] of selectedViews){
       await pose(feet,Math.atan2(feet[0]-x,feet[2]-z),-.065);
       await screenshot(name);

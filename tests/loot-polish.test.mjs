@@ -96,6 +96,23 @@ test('roadside courts keep their full pads off mapped lanes and on level ground'
       assert.ok(Math.abs(terrainHeight(x+dx,z+dz) ?? 0) < .04);
   }
 });
+
+test('roadside shelter openings face the pedestrian approach and stay clear of furniture', async () => {
+  const { roads,footpaths } = await import('../src/world/roads.ts');
+  const shelters=[];
+  map.scene.traverse(object=>{if(object.name==='street-waiting-shelter')shelters.push(object);});
+  assert.ok(shelters.length>=8);
+  for(const shelter of shelters){
+    const {x,z}=shelter.getWorldPosition(new THREE.Vector3());
+    const forward=new THREE.Vector3(0,0,1).applyQuaternion(shelter.getWorldQuaternion(new THREE.Quaternion()));
+    const closest=[...roads,...footpaths].map(lane=>new THREE.Vector3(
+      THREE.MathUtils.clamp(x,lane.x1,lane.x2)-x,0,THREE.MathUtils.clamp(z,lane.z1,lane.z2)-z))
+      .sort((a,b)=>a.lengthSq()-b.lengthSq())[0];
+    assert.ok(forward.dot(closest)>0,`shelter at ${x}, ${z} faces the route`);
+    for(const distance of [.4,1.5,2.8])assert.ok(map.bodyClear(
+      [x+distance*forward.x,0,z+distance*forward.z],.36,1.8),`clear apron at ${x}, ${z}`);
+  }
+});
 test('the five passenger cabins have reachable wall-side furniture and both warehouse doors share a clear aisle',()=>{
   for(const {headWall,nightstand:[x,z]} of [...eastCabins,...westGuestCabins]){
     const base=shipLevels.cabin;

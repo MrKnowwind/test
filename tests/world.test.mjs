@@ -231,6 +231,8 @@ test('the logistics buildings separate sorting, office records and outdoor vehic
   const archive=walk([12.3,0,-27],[[12.3,-20.9],[5.3,-20.9]]);
   visible(archive,'office-archive');
   assert.equal(walk([12.3,0,-14],[[12.3,-18.9],[16.63,-18.9],[16.63,-22]])[1],0);
+  const meeting=walk([12.3,0,-18.9],[[15.16,-18.9],[15.16,-21.32]]);
+  assert.equal(walk(meeting,[[15.16,-18.9],[12.3,-18.9]])[1],0,'meeting table keeps its entrance clear');
   assert.equal(walk([12.3,0,-5],[[12.3,-27]])[1],0);
   const duty=walk([12.3,0,-5],[[12.3,-8.6],[18.7,-8.6],[18.7,-20.72],[8.35,-20.72]]);
   assert.equal(duty[1],officeStair.rise);
@@ -816,6 +818,13 @@ test('southern terraces connect both arterials and offer distinct, searchable pu
 });
 
 test('market stores, the single pharmacy and parking have continuous approaches and reachable cases',async()=>{
+ const {marketShops}=await import('../src/world/marketPlan.ts');
+ for(const shop of marketShops){
+   const x=(shop.minX+shop.entryX-1.2)/2, origin=new Vector3(x,1.54,shop.maxZ+.75);
+   const first=new Raycaster(origin,new Vector3(0,0,-1),0,1).intersectObject(map.scene,true)[0];
+   assert.ok(first?.object.material.transparent,`${shop.label} has a real storefront opening`);
+   assert.ok(map.blockedDistance(origin.toArray(),[0,0,-1],1)!==null,'storefront glass has collision');
+ }
  const court=walk([-79.5,0,95],[[-79.5,119.4],[-66,119.4]]);
  assert.equal(marketArea(court),'生活商街');
  for(const [route,id] of [
