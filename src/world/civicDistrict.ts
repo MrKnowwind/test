@@ -5,6 +5,7 @@ import {northTerrace,terrainHeight,houses,northCustoms,observatory,observatoryUp
 import type {Solid,Slope} from './worldQueries.ts';
 import { roads } from './roads.ts';
 import { residentialPad } from './southPlan.ts';
+import { makeStorageCabinet } from './detail/caseModels.ts';
 
 // Constructed north-west relief and differentiated civic/household buildings.
 // Rendered surfaces, collision and search locations share the authored dimensions.
@@ -83,8 +84,14 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
   function entryX(x:number,z1:number,z2:number,y:number,h:number,z:number,w:number,mat:THREE.Material){wallX(x,z1,z-w/2,y,h,mat);wallX(x,z+w/2,z2,y,h,mat);solid(x,y+2.3+(h-2.3)/2,z,.23,h-2.3,w,mat);for(const dz of [-w/2,w/2])b(x,y+1.15,z+dz,.30,2.3,.12,slate);}
   function counter(x:number,y:number,z:number,w=2.4,d=.9,mat=slate){solid(x,y+.47,z,w,.94,d,mat,.045);b(x,y+.98,z,w+.08,.045,d+.07,wood,.02);for(const dx of [-w*.29,w*.29])b(x+dx,y+.54,z+d/2+.015,w*.24,.46,.025,cream,.025);}
   function seat(x:number,y:number,z:number,w=2.6,mat=sage,facing=1){
-    solid(x,y+.23,z,w,.46,.88,mat,.08);
-    solid(x,y+.65,z-facing*.32,w-.045,.47,.20,slate,.035);
+    solid(x,y+.49,z,w,.15,.84,mat,.06);
+    solid(x,y+.69,z-facing*.33,w-.045,.46,.20,slate,.045);
+    for(const side of [-1,1]){
+      const leg=x+side*(w/2-.20);
+      solid(leg,y+.23,z,.072,.46,.64,slate,.014);
+      b(leg,y+.022,z,.14,.044,.67,m.zinc,.009);
+    }
+    for(let n=1;n<3;n++) b(x+w*(n/3-.5),y+.559,z,.014,.012,.74,m.rubber,.004);
   }
   function bed(x:number,y:number,z:number,mat=sage){solid(x,y+.26,z,1.4,.52,2.1,slate,.03);b(x,y+.60,z,1.35,.16,2.03,cream,.05);b(x,y+.72,z+.33,1.32,.08,1.26,mat,.03);b(x,y+.77,z-.62,1.24,.16,.52,cream,.04);}
   function lamp(x:number,y:number,z:number){b(x,y,z,1.3,.08,.22,light,.02);const l=new THREE.PointLight(0xe5f6dd,22,8,1.7);l.position.set(x,y-.15,z);group.add(l);}
@@ -205,7 +212,14 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
     b(-127,2.76,z,2.8,.16,3.8,accent,.05);
     counter(-136,0,z,2.8,.85,accent);
     if(i===0){
-      seat(-130,0,z+2.3,3.1,sage);for(const x of [-131.5,-128.5])b(x,.67,z+2.3,.24,.40,.86,sage,.08);solid(-137,.35,z+2.5,1.8,.7,1.1,wood,.04);b(-137,.72,z+2.5,1.7,.065,1.05,cream,.03);b(-132,.041,z+2.4,5.3,.024,3.3,accent);b(-143.84,1.6,z+.95,.085,1.1,2.05,slate,.045);b(-143.75,1.6,z+.95,.055,.92,1.88,glass,.03);
+      seat(-130.3,0,z+3.02,3.1,sage,-1);
+      for(const x of [-131.7,-128.9])b(x,.69,z+3.02,.23,.35,.80,sage,.075);
+      solid(-130.3,.46,z+1.34,1.55,.09,.72,wood,.045);
+      for(const x of [-130.88,-129.72]) for(const dz of [-.25,.25])
+        solid(x,.21,z+1.34+dz,.061,.42,.061,slate,.012);
+      b(-130.56,.519,z+1.29,.32,.03,.23,cream,.018);
+      cylinder(group,glass,.068,.095,-129.92,.553,z+1.49,14);
+      b(-130.3,.041,z+2.23,3.84,.024,3.35,accent);
     }else if(i===1){
       counter(-130,0,z+2.65,3.8,1.0,cream);solid(-139,.4,z+2.2,2.0,.8,1.1,wood,.045);b(-130.7,1.015,z+2.65,.70,.065,.53,slate,.04);cylinder(group,m.zinc,.065,.36,-130.7,1.17,z+2.92,12);b(-130.7,1.33,z+2.77,.085,.075,.33,m.zinc,.025);for(const dx of [-.40,.38])cylinder(group,m.rubber,.16,.045,-129.15+dx,1.03,z+2.65,16);
       solid(-133.45,.98,z+3.25,.91,1.96,.92,cream,.07);b(-132.96,1.27,z+3.25,.08,.62,.07,m.zinc,.02);
@@ -230,7 +244,9 @@ export function buildCivicDistrict(root:THREE.Group,m:Materials,solids:Solid[]){
     // Separate upstairs sleeping/study furnishings.
     wallX(x1,a,c,f,2.85,exterior);wallX(x2,a,c,f,2.85,exterior);wallZ(a,x1,x2,f,2.85,exterior);if(i===houses.length-1)wallZ(c,x1,x2,f,2.85,exterior);
     counter(-137,f,z,2.3,.8,accent);bed(-130.3,f,z+1.9,accent);if(i===1)bed(-134,f,z+2.05,sage);else if(i===2)seat(-130.5,f,z-1.8,2,blue);
-    solid(-137.8,f+1.04,z+3.40,1.65,2.08,.67,wood,.045);for(const dx of [-.42,.42])b(-137.8+dx,f+1.24,z+3.04,.075,.36,.075,slate,.02);b(-130.2,f+.017,z+.3,3.2,.023,4.2,accent);
+    solid(-137.8,f+1.04,z+3.40,1.65,2.08,.67,wood,.045).visible=false;
+    const closet=makeStorageCabinet(1.65,2.08,.67,i);closet.position.set(-137.8,f,z+3.40);closet.rotation.y=Math.PI;group.add(closet);
+    b(-130.2,f+.017,z+.3,3.2,.023,4.2,accent);
     // Distinct street-level windows, deep sills and upper facade framing.
     for(const dz of [-2.75,2.75]){b(x2+.12,1.64,z+dz,.05,1.42,2.1,slate,.045);b(x2+.16,1.65,z+dz,.024,1.21,1.91,glass,.035);b(x2+.19,1.64,z+dz,.07,1.23,.075,cream);b(x2+.21,.88,z+dz,.39,.12,2.23,accent,.04);}
     b(x2+.12,f+1.65,z,.045,1.6,4.3,glass,.035);for(const dz of [-1.38,1.38])b(x2+.19,f+1.65,z+dz,.09,1.65,.10,cream);

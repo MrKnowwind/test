@@ -331,13 +331,20 @@ export function buildInn(root: THREE.Group, m: Materials, solids: Solid[], solid
     solid([85.40,upper+1.02,z],[1.11,2.04,1.18],blue,.04);
     box(root,m.zinc,.08,.33,.067,85.99,upper+1.20,z+.39,.01);
   }
-  bench(94.25,upper,114.60,2.3);
-  suitcase(94.67,upper+.518,114.61,.64,ochre);
+  // Keep the bench apart from the bunk frame and keep both clear of the doorway.
+  bench(94.63,upper,114.57,2.05);
+  suitcase(94.83,upper+.518,114.58,.64,ochre);
   bed(92.6,115.15,1.14,blue);
   for(const x of [92.02,93.18])for(const z of [114.11,116.16])
     solid([x,upper+.9,z],[.086,1.8,.086],pine);
   solid([92.6,upper+1.43,115.15],[1.12,.27,2.16],pine,.04);
-  box(root,blue,1.03,.13,1.62,92.6,upper+1.66,115.40,.06);
+  box(root,cream,1.03,.15,2.10,92.6,upper+1.64,115.15,.063);
+  box(root,blue,1.045,.055,1.39,92.6,upper+1.726,115.46,.039);
+  box(root,cream,.82,.113,.41,92.6,upper+1.756,114.52,.056);
+  for(const x of [92.08,93.12]){
+    box(root,pine,.073,.174,1.60,x,upper+1.88,115.15,.018);
+    for(const z of [114.60,115.18,115.75]) box(root,pine,.060,.30,.057,x,upper+1.76,z,.012);
+  }
   for(const x of [91.87,92.19])solid([x,upper+.74,116.28],[.063,1.49,.10],m.zinc);
   for(const dz of [.41,.69,.97,1.25])box(root,m.zinc,.33,.045,.09,92.03,upper+dz,116.30);
   fixture(88.6,upper,124.4,1.30,1.08,ochre);

@@ -27,9 +27,28 @@ export function buildSouthDistrict(root: THREE.Group, m: Materials, solids: Soli
     solid([x,y+(h+2.55)/2,z],[.30,h-2.55,width],material,.018);
     for(const dz of [-width/2,width/2]) box(root,m.zinc,.36,2.55,.12,x,y+1.275,z+dz);
   }
-  function desk(x:number,y:number,z:number,w:number,d:number,material:THREE.Material) {
-    solid([x,y+.51,z],[w,1.02,d],material,.055);
-    box(root,m.timber,w+.10,.05,d+.10,x,y+1.02,z,.025);
+  function desk(x:number,y:number,z:number,w:number,d:number,material:THREE.Material, service=false) {
+    solid([x,y+.997,z],[w+.10,.046,d+.10],m.timber,.021);
+    if (service) {
+      solid([x,y+.476,z],[w,.952,d],material,.044);
+      box(root,m.steel,w*.91,.105,.045,x,y+.072,z+d/2-.014,.013);
+    } else {
+      for(const side of [-1,1]){
+        const dx=side*(w/2-.20);
+        solid([x+dx,y+.489,z],[.33,.978,d-.13],material,.029);
+        box(root,m.zinc,.35,.055,d-.10,x+dx,y+.046,z,.011);
+      }
+      box(root,material,w-.44,.34,.075,x,y+.76,z+d*.36,.015);
+      box(root,m.zinc,w*.54,.046,.058,x,y+.554,z+d*.33,.011);
+    }
+    for (const side of [-1,1]) {
+      const width=w*.39, drawerX=x+side*w*.237;
+      if (!service) box(root,m.steel,width+.045,.155,.30,drawerX,y+.895,z-d*.35,.019);
+      const front=service ? z-d/2 : z-d*.35-.15;
+      const height=service ? y+.767 : y+.895;
+      box(root,material,width,.125,.033,drawerX,height,front-.010,.009);
+      box(root,m.zinc,width*.28,.022,.046,drawerX,height+.024,front-.029,.006);
+    }
   }
   function bench(x:number,y:number,z:number,w:number,material:THREE.Material, back=1) {
     solid([x,y+.25,z],[w,.5,.67],material,.08);
@@ -199,16 +218,29 @@ export function buildSouthDistrict(root: THREE.Group, m: Materials, solids: Soli
   box(root,gravel,4.95,.03,14.8,148.55,ty+.016,122);
   entryX(cafe.minX,cafe.minZ,cafe.maxZ,ty,3.5,122,3.05,cream);
   wallX(cafe.maxX,cafe.minZ,cafe.maxZ,ty,3.5,cream);
-  for (const z of [cafe.minZ,cafe.maxZ]) wallZ(z,cafe.minX,cafe.maxX,ty,3.5,cream);
+  wallZ(cafe.minZ,cafe.minX,cafe.maxX,ty,3.5,cream);
+  wallZ(cafe.maxZ,cafe.minX,cafe.maxX,ty,1.22,cream);
+  wallZ(cafe.maxZ,cafe.minX,cafe.maxX,ty+2.56,.94,cream);
+  const cafeGlass=new THREE.MeshStandardMaterial({color:0xa6c7c5,roughness:.23,transparent:true,opacity:.31,depthWrite:false});
+  let left=cafe.minX;
+  for (const x of [152.9,156.4,160.3]) {
+    wallZ(cafe.maxZ,left,x-1.21,ty+1.22,1.34,cream);
+    solid([x,ty+1.89,cafe.maxZ],[2.42,1.34,.043],cafeGlass).castShadow=false;
+    box(root,m.zinc,.063,1.34,.12,x,ty+1.89,cafe.maxZ,.01);
+    for(const h of [1.24,2.54])box(root,orange,2.42,.084,.21,x,ty+h,cafe.maxZ,.013);
+    left=x+1.21;
+  }
+  wallZ(cafe.maxZ,left,cafe.maxX,ty+1.22,1.34,cream);
+  solid([(cafe.minX+cafe.maxX)/2,ty+3.50,(cafe.minZ+cafe.maxZ)/2],
+    [cafe.maxX-cafe.minX,.17,cafe.maxZ-cafe.minZ],cream,.021);
   const cafeCanopy=box(root,orange,14.9,.25,14.0,156.5,ty+3.71,122.5,.06);
   cafeCanopy.rotation.z=.07;
   for (const x of [152.9,156.4,160.3]) {
-    box(root,glass,2.55,1.30,.06,x,ty+1.90,cafe.maxZ+.14,.06);
-    box(root,orange,2.72,.16,.52,x,ty+1.08,cafe.maxZ+.23,.05);
+    box(root,orange,2.55,.10,.30,x,ty+1.16,cafe.maxZ+.11,.022);
   }
-  desk(160.2,ty,119,2.86,1.05,orange);
+  desk(160.2,ty,119,2.86,1.05,orange,true);
   solid([157.8,ty+1.02,117.08],[1.14,2.04,.9],m.zinc,.065);
-  desk(155,ty,119,3.35,1.05,blue);
+  desk(155,ty,119,3.35,1.05,blue,true);
   box(root,m.zinc,3.47,.29,1.24,155,ty+2.80,119,.05);
   box(root,glass,3.23,.08,1.08,155,ty+2.62,119,.03);
   for (const x of [154.32,155.68]) {
@@ -217,8 +249,15 @@ export function buildSouthDistrict(root: THREE.Group, m: Materials, solids: Soli
   }
   for (const [x,z] of [[148.7,117.3],[149.0,126.7],[155,126.6],[160,125.8]]) {
     solid([x,ty+.79,z],[1.40,.095,1.40],m.timber,.14);
-    solid([x,ty+.37,z],[.30,.74,.30],orange);
-    for (const side of [-1,1]) solid([x+side*.99,ty+.245,z],[.61,.49,.61],blue,.11);
+    solid([x,ty+.37,z],[.16,.74,.16],orange);
+    box(root,m.steel,.68,.080,.68,x,ty+.046,z,.045);
+    for (const side of [-1,1]) {
+      const sx=x+side*.99;
+      solid([sx,ty+.46,z],[.56,.094,.55],blue,.049);
+      for(const dz of [-.205,.205])for(const dx of [-.20,.20])
+        solid([sx+dx,ty+.21,z+dz],[.052,.42,.052],m.steel,.009);
+      solid([sx+side*.239,ty+.72,z],[.088,.45,.51],blue,.029);
+    }
     box(root,cream,.30,.035,.25,x-.18,ty+.855,z+.13,.035);
     cylinder(root,blue,.081,.106,x+.23,ty+.895,z-.15,10);
   }

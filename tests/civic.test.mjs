@@ -11,6 +11,16 @@ const map=createFirstMap(42),radius=.36,height=1.8;
 function walk(start,points){let p=start;for(const [x,z] of points){const n=Math.max(1,Math.ceil(Math.hypot(x-p[0],z-p[2])/.08)),dx=(x-p[0])/n,dz=(z-p[2])/n;for(let i=0;i<n;i++)p=map.moveBody(p,dx,-.012,dz,radius,height);assert.ok(Math.hypot(x-p[0],z-p[2])<.09,`blocked: ${p} → ${[x,z]}`);}return p;}
 function inspect(p,id){const t=map.interactions.find(x=>x.id===id),eye=[p[0],p[1]+1.65,p[2]],v=t.position.map((n,i)=>n-eye[i]),d=Math.hypot(...v);assert.ok(d<2.7,`${id}: ${d}m`);assert.equal(findInteraction(map,map.interactions,new Set(),eye,v.map(n=>n/d))?.id,id);}
 
+test('the living-room furniture leaves a direct entry route and room to approach the seats', () => {
+  const y=residentialPad.height, z=houses[0].z;
+  const main=walk([-125.3,y,z],[[-134.25,z]]);
+  inspect(main,'residential-0-ground');
+  const beside=walk([-127.3,y,z],[[-127.65,z+2.2],[-130.3,z+2.2]]);
+  assert.equal(beside[1],y);
+  const back=map.blockedDistance([-130.3,y+.72,z+2.2],[0,0,1],1.5);
+  assert.ok(back!==null && back>1.0, 'the seat back is opposite the table');
+});
+
 test('north terrace is actual supported terrain with a straight two-way graded road, rather than visual-only hills',()=>{
   const p=walk([-115,0,-107],[[-115,-138],[-115,-170],[-115,-200]]);assert.ok(Math.abs(p[1]-northTerrace.height)<.03);
   assert.ok(Math.abs(terrainHeight(-115,-138)-27*8/55)<.001);assert.equal(map.surfaceAt(p),'concrete');

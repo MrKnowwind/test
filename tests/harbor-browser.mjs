@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {communityPad,residentialPad,transitPad} from '../src/world/southPlan.ts';
 import {parkingPad} from '../src/world/marketPlan.ts';
 import {archivePad,observationPad} from '../src/world/researchAnnexPlan.ts';
-import {lab,researchPad} from '../src/world/researchPlan.ts';
+import {innUpperY} from '../src/world/innPlan.ts';
+import {lab,researchPad,researchUpperY} from '../src/world/researchPlan.ts';
 import {rampHeight} from '../src/world/worldQueries.ts';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -287,8 +288,13 @@ try{
       ['street-recessed-window',[window.x+2.1,0,window.z+4.5],[window.x,window.z]],
       ['cargo-pallets',[-95.4,0,39.6],[-97,36]],
       ['cable-carrier',[-52,0,140],[-49,143]],
+      ['residence-seating',[-131.5,residentialPad.height,125.5],[-130.3,128.13]],
+      ['inn-bunk-room',[93.6,innUpperY,117.5],[92.55,115.1]],
+      ['transit-cafe',[153.35,transitPad.height,123.35],[157.8,126.3]],
+      ['research-upper-workstation',[24.5,researchUpperY,-161.8],[22.4,-165]],
     ];
-    for(const [name,feet,[x,z]] of views){
+    const selectedViews=process.argv.includes('--room-focus')?views.slice(-4):views;
+    for(const [name,feet,[x,z]] of selectedViews){
       await pose(feet,Math.atan2(feet[0]-x,feet[2]-z),-.065);
       await screenshot(name);
     }
@@ -301,8 +307,8 @@ try{
     assert.ok(guarded.grounded&&guarded.feet[0]>-223.65,JSON.stringify(guarded.feet));
     checks.push({sunRampGuard:guarded.feet});
     assert.deepEqual(errors,[]);
-    await writeFile(path.join(output,'report.json'),JSON.stringify({views,checks,errors,pointerLock:'simulated'},null,2));
-    console.log(`Captured ${views.length} scene audit views.`);
+    await writeFile(path.join(output,'report.json'),JSON.stringify({views:selectedViews,checks,errors,pointerLock:'simulated'},null,2));
+    console.log(`Captured ${selectedViews.length} scene audit views.`);
   }else{
   // Viewpoints use the QA camera for visual evidence only. Travel below uses normal
   // movement input, without teleporting across the bridge or staircase.

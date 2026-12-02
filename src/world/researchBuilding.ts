@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, strut } from './detail/geometry.ts';
+import { makeStorageCabinet } from './detail/caseModels.ts';
 import { emissive, enamel, finish, type Materials } from './detail/materialLibrary.ts';
 import { researchApproach, researchBuilding, researchPad, researchSteps, researchStair, researchUpperY } from './researchPlan.ts';
 import type { Solid } from './worldQueries.ts';
@@ -60,18 +61,42 @@ export function buildResearchBuilding(root: THREE.Group, m: Materials, solids: S
     for (const u of [0,.25,.5,.75,1]) solid([x,y+u*rise+.48,bottom+(top-bottom)*u],[.075,.96,.075],m.zinc);
   }
 
-  function workstation(x: number, level: number, z: number, width: number, tint: THREE.Material) {
-    solid([x,level+.53,z],[width,1.06,.96],tint,.065);
-    box(root,m.zinc,width+.12,.04,1.03,x,level+1.04,z,.02);
-    box(root,glass,width*.67,.35,.13,x,level+1.21,z-.39,.025);
-    box(root,light,width*.55,.08,.018,x,level+1.24,z-.31);
+  function workstation(x: number, level: number, z: number, width: number, tint: THREE.Material, controls=false) {
+    solid([x,level+1.026,z],[width+.12,.068,1.03],m.zinc,.02);
+    for (const side of [-1,1]) {
+      const px=x+side*(width/2-.24);
+      solid([px,level+.495,z],[.46,.99,.87],tint,.032);
+      box(root,m.steel,.51,.084,.91,px,level+.042,z,.014);
+      for(const h of [.28,.58,.83]){
+        box(root,m.ceramic,.39,.21,.033,px,level+h,z+.444,.013);
+        box(root,m.steel,.187,.035,.061,px,level+h+.022,z+.471,.007);
+      }
+    }
+    box(root,m.steel,width-.44,.11,.085,x,level+.944,z-.39,.016);
+    if(controls){
+      for(const side of [-1,1]){
+        const px=x+side*(width/2-.41);
+        box(root,m.steel,.27,.054,.24,px,level+1.087,z-.29,.017);
+        box(root,m.zinc,.065,.225,.063,px,level+1.205,z-.35,.010);
+        box(root,m.steel,.56,.36,.093,px,level+1.392,z-.35,.021);
+        box(root,glass,.49,.286,.022,px,level+1.392,z-.295,.010);
+        box(root,light,.33,.042,.011,px,level+1.424,z-.278,.004);
+      }
+    }else{
+      box(root,glass,width*.67,.35,.13,x,level+1.224,z-.39,.025);
+      for(const dx of [-width*.25,width*.25])
+        box(root,m.steel,.09,.34,.18,x+dx,level+1.224,z-.40,.014);
+    }
   }
   workstation(18.4,y,-156.3,2.6,purple);
   workstation(30.7,y,-154.8,2.7,glass);
-  workstation(22.4,upper,-165,3.1,purple);
-  for (const z of [-168,-164,-160]) {
-    solid([15,upper+1.10,z],[1.12,2.2,2.08],m.ceramic,.05);
-    for (const h of [.5,1.12,1.77]) box(root,purple,.052,.12,1.75,15.59,upper+h,z);
+  workstation(22.4,upper,-165,3.1,purple,true);
+  for (const [index,z] of [-168,-164,-160].entries()) {
+    solid([15,upper+1.10,z],[1.12,2.2,2.08],m.ceramic,.05).visible=false;
+    const storage=makeStorageCabinet(2.08,2.2,1.12,index===1?1:2);
+    storage.position.set(15,upper,z);
+    storage.rotation.y=Math.PI/2;
+    root.add(storage);
   }
   for (const z of [-167.2,-161.7]) {
     solid([17.1,y+.45,z],[3.15,.9,1.55],glass,.075);

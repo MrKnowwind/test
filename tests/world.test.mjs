@@ -800,6 +800,12 @@ test('southern terraces connect both arterials and offer distinct, searchable pu
  visible(walk(station,[[136,122],[136,117.75]]),'transit-dispatch');
  visible(walk(station,[[143.5,122],[143.5,125.95]]),'transit-luggage');
  visible(walk(station,[[160.2,122],[160.2,120.5]]),'transit-catering');
+ const ceiling=map.blockedDistance([156.4,transitPad.height+2.8,125.6],[0,1,0],1.25);
+ assert.ok(ceiling!==null&&ceiling<.7,'cafe walls meet a solid ceiling');
+ const cafeWindow=new Raycaster(new Vector3(155.91,transitPad.height+1.89,130),new Vector3(0,0,-1),0,1.2)
+   .intersectObject(map.scene,true)[0];
+ assert.ok(cafeWindow?.object.material.transparent,'cafe window is visible from both sides');
+ assert.ok(map.blockedDistance([155.91,transitPad.height+1.89,130],[0,0,-1],1.2)!==null);
  assert.ok(Math.abs(walk(station,[[123,95]])[1])<.02);
  const raid=createRaid('south-cases',42,map);
  for(const {id} of southInteractions) assert.ok(raid.containers.has(id),id);

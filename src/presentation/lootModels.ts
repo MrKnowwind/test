@@ -106,9 +106,28 @@ function build(id:ItemId){
     case 'sealbag': packet(.15,.21,.06,paint(0xa6b8a2));b(.034,.014,.047,.05,.075,-.056,red);break;
     case 'manual': booklet(.20,.25,.038,paint(0x44848b));label(.09,.044,.053,0,-.027,brass);break;
     case 'lens': c(.119,.045,0,.023,0,brass,28);ring(.10,0,.050,0,metal);ring(.087,0,.06,0,ink);ball(.076,.025,.076,0,.055,0,paint(0x5697b5));for(let i=0;i<12;i++){let a=i*Math.PI/6;const tab=b(.009,.026,.018,Math.sin(a)*.115,.028,Math.cos(a)*.115,metal,.003);tab.rotation.y=a;}ball(.032,.006,.018,-.024,.080,-.029,paint(0xb3e2e2));break;
-    case 'recorder': device(.34,.18,.12,brass);screen(.17,.10,.16,-.047);c(.033,.021,.12,.154,0,metal);break;
+    case 'recorder': {
+      device(.31,.21,.072,brass);
+      screen(.092,.14,.113,-.074,-.006);
+      b(.115,.039,.171,.082,.118,0,ink,.016);
+      for(let i=0;i<9;i++)b(.077,.006,.008,.082,.142,-.060+i*.015,metal,.001);
+      for(const x of [-.111,-.047])c(.018,.012,x,.109,.084,x<-.09?red:glass,12);
+      b(.053,.029,.039,.104,.056,.119,metal,.006);
+      break;
+    }
     case 'tray': b(.28,.018,.18,0,.009,0,metal);for(const x of [-.13,.13])b(.02,.045,.18,x,.04,0,metal);for(const z of [-.083,.083])b(.25,.045,.02,0,.04,z,metal);for(const x of [-.082,0,.082])b(.06,.007,.13,x,.020,0,paint(0x6b9ea2),.003);itemDecal(root,id,.054,.026,0,.027,.039,'top');break;
-    case 'calibration': device(.22,.23,.13,metal);screen(.14,.071,.168,0,-.045);for(const x of [-.045,.045])c(.023,.014,x,.165,.065,x<0?glass:red);break;
+    case 'calibration': {
+      device(.24,.21,.092,metal);
+      b(.175,.028,.123,0,.14,.009,ink,.011);
+      for(const x of [-.077,.077]){
+        b(.025,.065,.118,x,.178,.009,metal,.006);
+        b(.017,.023,.094,x*.86,.17,.009,brass,.003);
+      }
+      b(.105,.047,.057,0,.176,.009,tint,.007);
+      screen(.083,.041,.124,0,-.07);
+      for(const x of [-.054,.054])c(.017,.018,x,.111,.077,x<0?glass:red,12);
+      break;
+    }
     case 'spectrum': device(.27,.21,.13,ink);for(const [i,col] of [glass,paint(0x9677bd),red].entries()){b(.038,.016,.12,-.072+i*.072,.151,0,col);b(.022,.004,.09,-.072+i*.072,.161,0,pale,.002);}itemDecal(root,id,.14,.034,0,.15,-.074,'top','dark');break;
     case 'archive': b(.22,.04,.24,0,.02,0,paint(0x9677bd));c(.086,.012,0,.048,0,metal,28);ring(.075,0,.056,0,ink);c(.033,.015,0,.055,0,ink);for(let i=0;i<5;i++)ring(.041+i*.006,0,.057,0,brass);itemDecal(root,id,.09,.025,-.031,.051,.099,'top','dark');break;
     case 'pump': b(.31,.10,.27,0,.05,0,paint(0x49b4ab));ring(.11,0,.075,0,metal);c(.06,.08,0,.08,0,ink,24);ring(.049,0,.126,0,metal);bar(.066,.10,.17,.068,0,metal);for(const x of [-.115,.10])for(const z of [-.094,.094])c(.016,.018,x,.108,z,brass,8);itemDecal(root,id,.08,.040,-.117,.105,0,'top','dark');break;
@@ -124,12 +143,31 @@ function build(id:ItemId){
     case 'fuse-strip': b(.23,.026,.11,0,.013,0,ink);for(let i=0;i<4;i++){const x=-.075+i*.05;b(.041,.052,.073,x,.039,0,tint);b(.027,.009,.038,x,.067,0,glass,.003);for(const z of [-.035,.035])b(.035,.012,.018,x,.033,z,brass);b(.027,.006,.008,x,.068,-.026,pale,.001);}break;
     case 'signal-relay': b(.095,.12,.10,0,.06,0,tint);b(.105,.028,.11,0,.015,0,ink);b(.068,.044,.005,0,.073,.052,ink);itemDecal(root,id,.061,.039,0,.073,.056,'front','screen');for(const x of [-.026,0,.026])b(.012,.025,.018,x,.012,.062,brass);b(.074,.012,.076,0,.124,0,metal);break;
     case 'fiber-module': device(.22,.10,.045,tint);for(const z of [-.022,.022])b(.06,.036,.035,-.12,.027,z,metal);label(.06,.05,.075,.036,0,ink);break;
-    case 'pulse-logger': device(.17,.23,.077,tint);screen(.106,.098,.117,0,-.034);for(const x of [-.045,0,.045])b(.024,.01,.028,x,.115,.067,metal);break;
+    case 'pulse-logger': {
+      device(.14,.25,.071,tint);
+      screen(.103,.125,.111,0,-.032);
+      for(const x of [-.036,0,.036])b(.020,.013,.022,x,.110,.068,x===0?red:metal,.004);
+      for(const x of [-.071,.071]) b(.025,.073,.260,x,.042,0,ink,.010);
+      for(const x of [-.046,.046]) {
+        const plug=c(.014,.039,x,.039,.139,metal,12);plug.rotation.x=Math.PI/2;
+      }
+      break;
+    }
     case 'field-processor': b(.23,.043,.17,0,.022,0,tint);b(.12,.017,.10,0,.053,0,ink);for(let i=0;i<8;i++)b(.012,.013,.031,-.091+i*.026,.019,.094,brass);for(let i=0;i<6;i++)b(.011,.015,.096,-.047+i*.019,.067,0,metal,.002);screws(.18,.13,.047);break;
     case 'cargo-straps': {const web=paint('art' in spec?spec.art:spec.color,'fabric');for(const r of [.084,.070,.056])ring(r,0,.019,0,web);b(.13,.022,.047,.076,.021,.05,web);b(.041,.029,.064,.125,.025,.05,metal);b(.022,.003,.038,.125,.042,.05,ink,0);for(let i=0;i<5;i++)b(.006,.004,.042,.024+i*.014,.034,.05,pale,0);break;}
     case 'desiccant-kit': packet(.13,.18,.05);break;
     case 'cargo-transponder': device(.20,.13,.055,tint);b(.034,.026,.075,-.114,.035,0,ink);screen(.091,.042,.090);break;
-    case 'reefer-controller': device(.24,.22,.10,tint);screen(.16,.075,.139,0,-.045);for(const x of [-.055,0,.055])c(.019,.017,x,.138,.047,metal);break;
+    case 'reefer-controller': {
+      device(.26,.18,.11,tint);
+      screen(.144,.056,.151,-.012,-.030);
+      for(const x of [-.093,.093]) {
+        b(.046,.064,.044,x,.043,.101,ink,.006);
+        b(.035,.021,.019,x,.052,.128,metal,.004);
+      }
+      for(let i=0;i<5;i++)b(.11,.007,.008,-.030,.144,.015+i*.012,metal,.001);
+      c(.027,.024,.082,.142,.042,brass,16);
+      break;
+    }
     case 'sealed-waybill': booklet(.23,.15,.028,tint);b(.031,.039,.151,.057,.019,0,ink);label(.038,.038,.043,.057,0,red);break;
     case 'field-swabs': packet(.20,.10,.024,tint);for(const z of [-.025,.025]){b(.15,.009,.009,0,.033,z,pale);ball(.016,.009,.013,-.066,.039,z,metal);}break;
     case 'optical-standard': b(.13,.022,.13,0,.011,0,ink);c(.048,.012,0,.028,0,tint,24);ring(.036,0,.038,0,metal);c(.026,.006,0,.040,0,glass,24);screws(.10,.10,.025);break;
@@ -160,7 +198,19 @@ function build(id:ItemId){
     case 'insurance-ledger': booklet(.22,.24,.06);b(.026,.067,.242,-.065,.035,0,ink);label(.09,.075,.075,0,0,brass);break;
     case 'first-voyage-log': for(const s of [-1,1]){const page=b(.12,.026,.19,s*.06,.015,0,paper);page.rotation.z=s*.07;for(let i=0;i<6;i++)label(.078,.003,.039,s*.063,-.061+i*.022,ink);}b(.023,.03,.2,0,.015,0,tint);b(.013,.006,.205,-.013,.034,0,brass,0);break;
     case 'sealed-port-deed': b(.21,.019,.13,0,.0095,0,paper);for(const x of [-.105,.105]){bar(.018,.14,x,.022,0,tint).rotation.set(Math.PI/2,0,0);b(.024,.008,.026,x,.042,0,brass,.002);}itemDecal(root,id,.125,.066,0,.020,-.014,'top');c(.026,.012,0,.032,.045,red,24);ring(.013,0,.040,.045,brass);break;
-    case 'navigation-divider': line(0,-.09,-.064,.068,.018,.017,tint);line(0,-.09,.064,.068,.018,.017,tint);c(.026,.027,0,.022,-.085,metal);break;
+    case 'navigation-divider': {
+      for(const side of [-1,1]){
+        line(0,-.080,.069*side,.071,.019,.018,brass);
+        line(.048*side,.027,.079*side,.096,.017,.011,metal);
+        for(let i=0;i<5;i++)
+          b(.008,.004,.004,side*(.017+i*.006),.032,-.049+i*.012,ink,.001);
+      }
+      c(.031,.026,0,.025,-.080,tint,20);
+      c(.016,.012,0,.043,-.080,metal,18);
+      b(.006,.004,.026,0,.051,-.080,ink,.001);
+      b(.036,.019,.035,0,.021,-.108,metal,.006);
+      break;
+    }
     case 'deck-compass': b(.14,.057,.14,0,.029,0,tint);ring(.058,0,.060,0,metal);c(.052,.012,0,.064,0,ink,24);for(let i=0;i<8;i++){const a=i*Math.PI/4;const dot=b(.005,.003,.010,Math.cos(a)*.043,.074,Math.sin(a)*.043,pale,0);dot.rotation.y=Math.PI/2-a;}line(-.03,.03,.03,-.03,.077,.014,pale);line(0,0,.033,-.033,.080,.012,red);break;
     case 'tide-sensor': bar(.031,.26,0,.038,0,tint);bar(.045,.09,-.074,.046,0,ink);for(const x of [.025,.055,.095,.12])bar(.035,.012,x,.038,0,metal);b(.070,.009,.028,-.075,.092,0,metal,.003);itemDecal(root,id,.060,.024,-.075,.098,0,'top','dark');break;
     case 'gyro-sight': b(.18,.045,.17,0,.023,0,tint);const gyro=ring(.074,0,.12,0,metal);gyro.rotation.x=0;const ring2=ring(.060,0,.12,0,brass);ring2.rotation.set(0,Math.PI/2,0);ball(.050,.05,.05,0,.12,0,glass);for(const x of [-.063,.063])b(.025,.12,.045,x,.083,0,ink);itemDecal(root,id,.085,.030,0,.048,.05,'top');break;
