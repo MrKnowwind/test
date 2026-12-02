@@ -69,6 +69,20 @@ test('the depth-tested white outlines use normal/focused widths, hide after empt
 
 const environment=createEnvironment(),map=createFirstMap(42,environment);
 
+test('street-room windows are recessed into the wall while keeping the opening physically glazed', async () => {
+  const { isStreetBuilding, streetPlans } = await import('../src/world/portBlocks.ts');
+  for (const plan of streetPlans.filter(isStreetBuilding)) {
+    const windows = plan.edges.filter(edge=>!edge.passage && !edge.other && edge.cell.room==='a');
+    for (const edge of windows) {
+      const [x,z]=[edge.x+edge.nx*.50,edge.z+edge.nz*.50];
+      const direction=[-edge.nx,0,-edge.nz];
+      const wall=map.blockedDistance([x,1.25,z],direction, .7);
+      const pane=map.blockedDistance([x,1.99,z],direction, .7);
+      assert.ok(wall!==null && pane!==null && pane-wall>.065,plan.name);
+    }
+  }
+});
+
 test('roadside courts keep their full pads off mapped lanes and on level ground', async () => {
   const { roads, footpaths } = await import('../src/world/roads.ts');
   const { terrainHeight } = await import('../src/world/terrainPlan.ts');

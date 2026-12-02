@@ -589,12 +589,18 @@ function* environmentSteps() {
   solid([26.18,-2.8,-31],[.36,5.3,22.4],m.concrete,.02);
   solid([4.9,-2.8,-19.82],[25.8,5.3,.36],m.concrete,.02);
   solid([24.7,-2.8,-19.82],[2.6,5.3,.36],m.concrete,.02);
-  // Dry ceiling is a different material from the wet exterior slab.
+  // Close the B1 volume under the campus. Structural beams carry the soffit between walls.
   const ceilingGeometry = new THREE.BoxGeometry(34, .15, 22);
   ceilingGeometry.translate(9, -.6, -31);
   tileByPosition(ceilingGeometry, 2.5);
   mesh(staticRoot, ceilingGeometry, m.concrete);
   solids.push({ min: [lab.minX, labCeilingUnder, lab.minZ], max: [lab.maxX, labCeilingUnder + .15, lab.maxZ], floor: true });
+  for (const z of [-40.5,-34.7,-28.9,-22.4]) {
+    box(staticRoot,m.steel,33.72,.29,.24,9,-.825,z,.013);
+    for (const x of [-7.94,1.5,14.8,25.94]) {
+      box(staticRoot,m.zinc,.29,.40,.47,x,-.88,z,.018);
+    }
+  }
   // Two parallel lab corridors link isolation cells, sample chamber and the freight lift.
   for(const x of [1.5,14.8]) {
     solid([x,-2.9,-37.2],[.24,4.9,9.5],offwhite,.014);
@@ -641,7 +647,15 @@ function* environmentSteps() {
   box(staticRoot,m.steel,.94,1.7,.055,-4,-4.2,-38.79,.022);
   box(staticRoot,emissive(0xe4a957,.8),.2,.085,.028,-4,-3.45,-38.75,.004);
   for(const [x,z,w] of [[7.2,-38.7,3.1],[20.5,-37.4,4.3],[22,-24.2,1.8]]) {
-    solid([x,-4.91,z],[w,.98,.85],m.steel,.018);
+    solid([x,-4.91,z],[w,.98,.85],m.steel,.018).visible=false;
+    for(const side of [-1,1]) {
+      box(staticRoot,m.steel,.105,.98,.75,x+side*(w/2-.084),-4.91,z,.016);
+      box(staticRoot,m.zinc,.15,.048,.78,x+side*(w/2-.084),-5.376,z,.005);
+    }
+    box(staticRoot,m.steel,w-.24,.125,.11,x,-4.487,z-.334,.014);
+    box(staticRoot,painted,w*.38,.27,.68,x-w*.26,-4.575,z,.022);
+    for(const dx of [-.12,.12])
+      box(staticRoot,m.zinc,.055,.036,.039,x-w*.26+dx,-4.54,z+.351,.004);
     solid([x,-4.38,z],[w+.08,.08,.96],offwhite,.012);
   }
   const screen = emissive(0x5e9186, .38);

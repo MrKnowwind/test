@@ -73,6 +73,17 @@ export function buildRoomFixture(root: THREE.Group, m: Materials, solid: BuildSo
       block(u,y-.16,-.277,.07,.035,.105,m.zinc);
     }
   }
+  function wallShelf(y:number,width:number,depth:number, material:THREE.Material) {
+    block(0,y,-.39+depth/2,width,.078,depth,material);
+    for(const side of [-1,1]) {
+      const u=side*(width/2-.16);
+      block(u,y-.105,-.371,.061,.19,.04,m.steel);
+      const brace=block(u,y-.092,-.39+depth*.26,.044,.040,depth*.59,m.zinc);
+      if(alongX)brace.rotation.x=-nz*.56;
+      else brace.rotation.z=nx*.56;
+      block(u,y-.151,-.343,.029,.028,.018,m.zinc);
+    }
+  }
   switch (role) {
     case 'rack':
     case 'files':
@@ -156,8 +167,8 @@ export function buildRoomFixture(root: THREE.Group, m: Materials, solid: BuildSo
       counter(role==='packing'?1.96:1.65,.71,role==='bench'?m.steel:m.timber);
       if (role === 'packing') {
         for (const u of [-.71,.71]) block(u,1.23,-.12,.36,.36,.47,m.ceramic);
-        block(0,1.55,-.27,1.45,.10,.23,accent);
-        tubs(1.695,m.timber);
+        wallShelf(1.55,1.45,.40,accent);
+        tubs(1.684,m.timber);
       }
       if (role === 'bench') {
         block(0,1.67,-.33,1.54,.63,.08,accent);
@@ -181,7 +192,7 @@ export function buildRoomFixture(root: THREE.Group, m: Materials, solid: BuildSo
           const [cx,cy,cz]=at(u,1.081,.12);
           cylinder(root,m.rubber,.17,.035,cx,cy,cz,16);
         }
-        block(0,1.84,-.30,1.57,.16,.23,m.steel);
+        wallShelf(1.878,1.57,.39,m.steel);
         hookRail(1.67);
         for(const u of [-.55,.38,.62]){
           const [cx,cy,cz]=at(u,2.00,-.31);
@@ -194,9 +205,9 @@ export function buildRoomFixture(root: THREE.Group, m: Materials, solid: BuildSo
         cylinder(root,m.ceramic,.074,.125,cx,cy,cz,10);
       }
       if (role === 'bunks') {
-        block(0,1.65,-.22,1.58,.19,.45,accent);
+        wallShelf(1.706,1.58,.44,accent);
         block(-.53,1.806,-.19,.32,.12,.36,m.ceramic);
-        for(const y of [1.773,1.835,1.895])block(.46,y,-.19,.53,.056,.35,accent);
+        for(const y of [1.773,1.829,1.885])block(.46,y,-.19,.53,.056,.35,accent);
         hookRail(2.17);
       }
     }

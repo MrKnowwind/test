@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {communityPad,residentialPad,transitPad} from '../src/world/southPlan.ts';
 import {parkingPad} from '../src/world/marketPlan.ts';
 import {archivePad,observationPad} from '../src/world/researchAnnexPlan.ts';
+import {lab,researchPad} from '../src/world/researchPlan.ts';
+import {rampHeight} from '../src/world/worldQueries.ts';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright';
@@ -26,6 +28,24 @@ try{
     Element.prototype.requestPointerLock=async function(){setLock(this);};
   });
   await page.addInitScript(()=>{let queue=new Map(),id=0,time,paint=true;window.requestAnimationFrame=cb=>{queue.set(++id,cb);return id;};window.cancelAnimationFrame=i=>queue.delete(i);for(const key of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){const draw=WebGL2RenderingContext.prototype[key];WebGL2RenderingContext.prototype[key]=function(...args){if(paint)return draw.apply(this,args);};}window.tickHarbor=(n,render)=>{time??=performance.now();for(let i=0;i<n;i++){const q=queue;queue=new Map();time+=1000/60;paint=render&&i===n-1;for(const cb of q.values())cb(time);}paint=true;};});
+  if(process.argv.includes('--lab-performance')) await page.addInitScript(()=>{
+    let context, buffers=0, bytes=0, programs=0;
+    const gl=WebGL2RenderingContext.prototype;
+    const upload=gl.bufferData, create=gl.createProgram;
+    gl.bufferData=function(target, data, ...rest){
+      context=this;buffers++;bytes+=typeof data==='number'?data:data?.byteLength??0;
+      return upload.call(this,target,data,...rest);
+    };
+    gl.createProgram=function(){programs++;return create.call(this);};
+    window.sampleLaboratory=()=>{
+      buffers=bytes=programs=0;
+      const start=performance.now();
+      window.tickHarbor(1,true);
+      const submit=performance.now()-start;
+      context?.finish();
+      return {submit, includingGPU:performance.now()-start,buffers,bytes,programs,feet:raidQA.state().feet};
+    };
+  });
   const tick=(n=2,render=false)=>page.evaluate(([n,render])=>window.tickHarbor(n,render),[n,render]),state=()=>page.evaluate(()=>raidQA.state());
   const pose=async (p,yaw=0,pitch=0)=>{await page.evaluate(([p,y,t])=>raidQA.pose(p,y,t),[p,yaw,pitch]);await tick();};
   const screenshot=async (name)=>{await tick(1,true);await page.screenshot({path:path.join(output,name+'.jpg'),quality:87,timeout:90000});};
@@ -43,7 +63,39 @@ try{
     checks.push({[name]:landed.feet});
   }
   await page.goto('http://127.0.0.1:4173/?qa=1&seed=42',{timeout:90000});await page.locator('#primary:enabled').waitFor({timeout:90000});await page.locator('#primary').evaluate(button=>button.click());await page.waitForFunction(()=>raidQA.state().locked,undefined,{polling:25,timeout:90000});await tick();
-  if(process.argv.includes('--dusk-actions')){
+  if(process.argv.includes('--lab-performance')){
+    const samples=[];
+    for(let pass=0;pass<2;pass++){
+      for(const z of [-131.3,-135,-139,-142,-145,-148,-149.8,-151.3,-153,-158,-163]){
+        await page.evaluate(([y,z])=>raidQA.pose([40.5,y,z],0,-.05),
+          [z>-133?researchPad.height:z<-150?lab.y:rampHeight(z),z]);
+        for(let i=0;i<2;i++)samples.push({pass,...await page.evaluate(()=>window.sampleLaboratory())});
+      }
+      const arrived=await state();
+      assert.ok(arrived.feet[2]<-152 && Math.abs(arrived.feet[1]-lab.y)<.05,JSON.stringify(arrived.feet));
+    }
+    assert.deepEqual(errors,[]);
+    await writeFile(path.join(output,'report.json'),JSON.stringify(samples,null,2));
+    if(process.argv.includes('--assert-lab-warm'))
+      assert.ok(samples.filter(sample=>sample.feet[2]<=-142).every(sample=>sample.programs===0),
+        'The B1 approach must not create a rendering program');
+    for(let pass=0;pass<2;pass++){
+      const route=samples.filter(sample=>sample.pass===pass);
+      const times=route.map(sample=>sample.includingGPU).sort((a,b)=>a-b);
+      const entries=route.filter(sample=>sample.bytes>0 || sample.programs>0);
+      console.log(JSON.stringify({pass,frames:route.length,p95:times[Math.floor(times.length*.95)],
+        peak:Math.max(...times), uploads:entries.length, bytes:entries.reduce((sum,sample)=>sum+sample.bytes,0),
+        programs:entries.reduce((sum,sample)=>sum+sample.programs,0)}));
+    }
+    await pose([40.5,rampHeight(-145),-145]);
+    await page.keyboard.down('w');
+    await tick(150);
+    await page.keyboard.up('w');
+    const walked=await state();
+    assert.ok(walked.feet[2]<-151 && Math.abs(walked.feet[1]-lab.y)<.05,JSON.stringify(walked.feet));
+    await screenshot('b1-walk-from-ramp');
+    assert.deepEqual(errors,[]);
+  }else if(process.argv.includes('--dusk-actions')){
     const press=async key=>{await page.keyboard.down(key);await tick(1);await page.keyboard.up(key);await tick(1);};
     const click=selector=>page.locator(selector).evaluate(button=>button.click());
     await pose([-126.3,1.2,27],1.01,-.04);
@@ -175,6 +227,10 @@ try{
     await writeFile(path.join(output,'report.json'),JSON.stringify({checks,errors,pointerLock:'simulated'},null,2));
     console.log('Container, traversal, placement and ammo HUD browser checks passed.');
   }else if(process.argv.includes('--audit')){
+    const {streetPlans,isStreetBuilding}=await import('../src/world/portBlocks.ts');
+    const window=streetPlans.filter(isStreetBuilding).flatMap(plan=>plan.edges)
+      .find(edge=>!edge.passage&&!edge.other&&edge.cell.room==='a'&&edge.nz===1&&edge.z>70);
+    assert.ok(window);
     const views=[
       ['ship-reception',[-192.9,.7,-60.6],[-201,-64]],
       ['ship-cabin-a',[-195,.7,-49.55],[-202.8,-52.7]],
@@ -228,6 +284,9 @@ try{
       ['research-observation',[84,observationPad.height,-140],[88,-147]],
       ['research-annex',[197,archivePad.height,-147],[190,-143]],
       ['southern-street',[-52,0,140],[-49,144]],
+      ['street-recessed-window',[window.x+2.1,0,window.z+4.5],[window.x,window.z]],
+      ['cargo-pallets',[-95.4,0,39.6],[-97,36]],
+      ['cable-carrier',[-52,0,140],[-49,143]],
     ];
     for(const [name,feet,[x,z]] of views){
       await pose(feet,Math.atan2(feet[0]-x,feet[2]-z),-.065);

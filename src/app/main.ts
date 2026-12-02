@@ -19,7 +19,7 @@ import type { Cargo } from '../raid/backpack.ts';
 import {isPack,equipSlot,isShield,isHead} from '../raid/catalog.ts';
 import {dispatchFloor,dispatchOffice,harborFloor,isShip} from '../world/harborPlan.ts';
 import { observatory, observatoryFloor } from '../world/terrainPlan.ts';
-import { isLabLevel, isResearchCampus, researchBuildingFloor } from '../world/researchPlan.ts';
+import { isLabLevel, isResearchCampus, lab, ramp, researchBuildingFloor } from '../world/researchPlan.ts';
 import { researchAnnexArea } from '../world/researchAnnexPlan.ts';
 import { streetArea } from '../world/portBlocks.ts';
 import { southernArea } from '../world/southPlan.ts';
@@ -406,6 +406,17 @@ async function startGame() {
       }
       deployed = stock;
       phase = 'raid';
+      await loading.progress(94, '准备实验室入场画面');
+      const rampX=(ramp.minX+ramp.maxX)/2;
+      const labViews=[
+        [rampX,lab.y+3.9,-141,rampX,lab.y+3.1,-151],
+        [rampX,lab.y+2.38,-148,rampX,lab.y+1.85,-158],
+        [rampX,lab.y+1.65,-152,rampX,lab.y+1.55,-162],
+        [rampX,lab.y+1.65,-158,22,lab.y+1.45,-163],
+        [rampX,lab.y+1.65,-162,rampX,lab.y+1.55,-170],
+      ].map(([x,y,z,tx,ty,tz])=>({eye:new THREE.Vector3(x,y,z),target:new THREE.Vector3(tx,ty,tz)}));
+      await rendering.primeViews(labViews,eye=>
+        run.containers.updateHighlights(renderer,eye.toArray(),undefined,run.raid.consumed));
       await loading.progress(96, '准备第一帧画面');
       draw();
       if (input.locked()) view.showPlaying();
@@ -689,7 +700,7 @@ async function startGame() {
     run.viewmodel.present();
     const target = findInteraction(map, raid.targets, raid.consumed, player.eye, player.direction);
     run.containers.updateHighlights(renderer,player.eye,target?.id,raid.consumed);
-    rendering.render();
+    rendering.render(underground && player.feet[2]<=ramp.maxZ-7);
     const countdown = raid.countdown;
     const exit = raid.exitAt(player.feet);
     const reason = exit && raid.blockedReason(exit);

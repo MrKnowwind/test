@@ -146,6 +146,7 @@ export function* buildPortBlocks(root:THREE.Group,m:Materials,solid:BuildSolid) 
   const result:ShopRooms={doors:[],cases:[],occupants:[]};
   const wallDepth=.19;
   const glass=enamel(0x466d83), lamp=emissive(0xbee9dd,.43);
+  const pane=new THREE.MeshStandardMaterial({color:0x81aaa9, roughness:.26, metalness:.08, opacity:.35, transparent:true, depthWrite:false});
   const palette=Object.fromEntries(Object.entries(buildingColors).map(([id,color])=>[id,finish(color,id==='residential'?'brick':id==='research'?'plaster':'metal')]));
   for(const [visited,plan] of streetPlans.entries()) {
     const accent=palette[plan.district];
@@ -204,15 +205,33 @@ export function* buildPortBlocks(root:THREE.Group,m:Materials,solid:BuildSolid) 
           if(!edge.other) {
             box(root,accent,...size(doorWidth+.52,.15,.76),x+nx*.19,doorHeight+.24,z+nz*.19,.035);
             box(root,lamp,...size(doorWidth-.24,.068,.12),x+nx*.44,doorHeight+.15,z+nz*.44);
+            for (const side of [-1,1]) {
+              const [px,,pz]=at(side*(doorWidth/2+.13),0);
+              const bracket=box(root,m.steel,...size(.11,.23,.34),px+nx*.17,doorHeight+.078,pz+nz*.17,.015);
+              if(alongX)bracket.rotation.x=-nz*.32;
+              else bracket.rotation.z=nx*.32;
+            }
           }
           if(passage==='shutter')result.doors.push({id:'street-'+id+'-shutter-'+edgeIndex,x,z,alongX,label:'勤务卷门'});
-        } else {
-          partition(0,span,0,h,edge.other?m.steel:accent);
-          if(!edge.other && edge.cell.room==='a') {
-            box(root,glass,...size(span*.68,.82,.09),x+nx*.12,1.97,z+nz*.12,.032);
-            box(root,m.zinc,...size(span*.75,.094,.27),x+nx*.15,1.51,z+nz*.15,.016);
+        } else if(!edge.other && edge.cell.room==='a') {
+          const width=Math.min(3.45,span*.68), lower=1.54, upper=2.44;
+          const jamb=(span-width)/2, middle=(lower+upper)/2;
+          for(const side of [-1,1])
+            partition(side*(width+jamb)/2,jamb,0,h,accent);
+          partition(0,width,0,lower,accent);
+          partition(0,width,upper,h,accent);
+          const frame=(u:number,y:number,w:number,height:number,depth:number,material:THREE.Material)=>
+            box(root,material,...size(w,height,depth),...at(u,y),.009);
+          for(const side of [-1,1]) frame(side*(width/2-.036),middle,.068,upper-lower,.22,m.steel);
+          frame(0,lower+.033,width-.136,.063,.29,m.zinc);
+          frame(0,upper-.033,width-.136,.063,.22,m.steel);
+          frame(0,middle,.052,upper-lower-.134,.14,m.steel);
+          solid(at(0,middle),size(width,upper-lower,.028),pane).visible=false;
+          for (const side of [-1,1]) {
+            const lightWidth=width/2-.098;
+            frame(side*(width/4-.015),middle,lightWidth,upper-lower-.133,.028,pane);
           }
-        }
+        } else partition(0,span,0,h,edge.other?m.steel:accent);
       }
       for (const {room,role,wall,id:fixtureId} of plan.fixtures) {
         buildRoomFixture(root,m,solid,role,wall,accent);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3 } from '../contracts/demo.ts';
 import { box, cylinder, mesh, strut } from './detail/geometry.ts';
-import { enamel, emissive, type Materials } from './detail/materialLibrary.ts';
+import { enamel, emissive, finish, type Materials } from './detail/materialLibrary.ts';
 import { roads, footpaths } from './roads.ts';
 import { createWorldQueries, type Solid } from './worldQueries.ts';
 
@@ -16,6 +16,8 @@ type Builder=(at:Vec3,size:Vec3,material:THREE.Material,bevel?:number)=>THREE.Me
 export function buildStreetCourts(root:THREE.Group,m:Materials,solid:Builder,solids:Solid[],reserved:readonly Vec3[]){
   const mint=enamel(0x4ea9a1),blue=enamel(0x657ca6),leaf=enamel(0x458e79),tip=enamel(0x8cc194);
   const lamp=emissive(0xbcfff1,.45), canopy=new THREE.IcosahedronGeometry(1,1);
+  const windings=finish(0x343b40,'rubber'), spoolWood=finish(0xa68259,'wood');
+  const ring=new THREE.RingGeometry(.30,1,32);
   function beam(a:Vec3,b:Vec3,w:number,mat:THREE.Material){strut(root,mat,new THREE.Vector3(...a),new THREE.Vector3(...b),w,w);}
   const placed: [number,number][] = [];
   const world = createWorldQueries(solids);
@@ -65,13 +67,35 @@ export function buildStreetCourts(root:THREE.Group,m:Materials,solid:Builder,sol
       // Cable drums on a low carrier; cheek plates, hub bores, a yoke and two guard bollards.
       const cart=x+flip*.85;
       solid([cart,.43,z],[5.3,.53,2.2],blue,.12);
+      for(const dx of [-1.91,1.91])solid([cart+dx,.11,z],[.24,.22,2.01],m.steel,.032);
+      for(const dz of [-.94,.94])box(root,m.zinc,4.96,.068,.082,cart,.711,z+dz,.012);
       for(const dx of [-1.68,1.68]){
         const drumX=cart+dx*.8, r=dx<0?1.12:.94;
-        solid([drumX,.99,z],[r*1.55,.80,1.06],m.rubber,.06);
-        const spool=cylinder(root,m.timber,r*.82,1.20,drumX,.68+r,z,18);spool.rotation.x=Math.PI/2;
-        for(const dz of [-.62,.62]){
-          const disc=cylinder(root,m.safety,r,.12,drumX,.68+r,z+dz,18);disc.rotation.x=Math.PI/2;
-          const hub=cylinder(root,m.steel,r*.38,.15,drumX,.68+r,z+dz*1.10,12);hub.rotation.x=Math.PI/2;
+        const axisY=.695+r;
+        solid([drumX,.99,z],[r*1.55,.80,1.06],m.rubber,.06).visible=false;
+        for(const edge of [-1,1]) for(const side of [-1,1]) {
+          const chock=box(root,m.steel,r*.47,.17,.26,drumX+edge*r*.50,.778,z+side*.55,.024);
+          chock.rotation.z=edge*.27;
+          box(root,m.rubber,r*.52,.062,.30,drumX+edge*r*.50,.726,z+side*.55,.012);
+        }
+        const core=cylinder(root,windings,r*.73,1.20,drumX,axisY,z,26);core.rotation.x=Math.PI/2;
+        for(let loop=0;loop<14;loop++){
+          const winding=cylinder(root,windings,r*(.75+(loop%3)*.006),.069,drumX,axisY,z-.53+loop*.082,26);
+          winding.rotation.x=Math.PI/2;
+        }
+        for(const side of [-1,1]){
+          const faceZ=z+side*.659;
+          const rim=mesh(root,ring,spoolWood,drumX,axisY,faceZ);rim.scale.setScalar(r);
+          if(side<0)rim.rotation.y=Math.PI;
+          const backing=cylinder(root,m.steel,r*.985,.058,drumX,axisY,z+side*.625,32);
+          backing.rotation.x=Math.PI/2;
+          for(let bolt=0;bolt<6;bolt++){
+            const theta=bolt*Math.PI/3;
+            const pin=cylinder(root,m.zinc,.037,.024,drumX+Math.cos(theta)*r*.44,
+              axisY+Math.sin(theta)*r*.44,faceZ+side*.012,6);
+            pin.rotation.x=Math.PI/2;
+          }
+          box(root,m.safety,r*.24,.095,.017,drumX,axisY-r*.67,faceZ+side*.009,.01);
         }
       }
       for(const dx of [-3.8,3.8])solid([x+dx,.50,z+2.15],[.39,1,.39],m.safety,.08);

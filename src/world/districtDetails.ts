@@ -3,6 +3,7 @@ import { addOuterLandscape } from './outerLandscape.ts';
 import type { Vec3 } from '../contracts/demo.ts';
 import type { Materials } from './detail/materialLibrary.ts';
 import { box, cable, cylinder, mesh, strut } from './detail/geometry.ts';
+import { makeStorageCabinet } from './detail/caseModels.ts';
 
 type SolidBuilder = (at: Vec3, size: Vec3, material: THREE.Material, bevel?: number) => THREE.Mesh;
 
@@ -16,9 +17,16 @@ export function addDistrictDetails(root: THREE.Group, m: Materials, solid: Solid
     for (const dx of [-.48,0,.48]) b([x+dx,y+.07,z],[.12,.14,1.05],m.timber,.006);
     for(let i=0;i<6;i++) b([x,y+.17,z-.48+i*.19],[1.22,.07,.15],m.timber,.004);
     if(loaded) {
-      solid([x,y+.65,z],[1.1,.9,.94],m.ceramic,.035);
-      for(const dx of [-.4,.4]) b([x+dx,y+.66,z],[.035,.94,.96],m.rubber,.003);
-      b([x,y+1.12,z],[1.12,.025,.96],m.timber);
+      solid([x,y+.65,z],[1.1,.9,.94],m.ceramic,.035).visible=false;
+      for(const height of [.42,.86]) for(const dx of [-.278,.278]) {
+        b([x+dx,y+height,z],[.535,.435,.925],m.timber,.019);
+        b([x+dx,y+height+.204,z],[.523,.026,.92],m.steel,.004);
+        for(const dz of [-.472,.472]) {
+          b([x+dx,y+height+.065,z+dz],[.22,.092,.019],m.ceramic,.008);
+          b([x+dx+.14,y+height+.145,z+dz],[.052,.042,.023],m.safety,.005);
+        }
+      }
+      for(const dx of [-.43,.43]) b([x+dx,y+1.096,z],[.027,.022,.94],m.rubber,.003);
     }
   }
   function rack(x: number, z: number, seed: number) {
@@ -79,10 +87,10 @@ export function addDistrictDetails(root: THREE.Group, m: Materials, solid: Solid
     cable(root,m.rubber,[[x+.1,1.04,z],[x-.2,1.03,z+.2],[x-.45,.4,z+.7],[x+.2,.03,z+.9]],.025);
   }
   function cabinet(x: number,z: number) {
-    solid([x,1,z],[.85,2,.55],paint,.04);
-    b([x,1.05,z+.29],[.76,1.75,.025],trim);
-    b([x+.25,1.2,z+.32],[.035,.2,.045],m.rubber);
-    for(let y=.3;y<.7;y+=.09)b([x,y,z+.31],[.5,.025,.015],m.rubber,.003);
+    solid([x,1,z],[.85,2,.55],paint,.04).visible=false;
+    const cabinet = makeStorageCabinet(.85,2,.55,1);
+    cabinet.position.set(x,0,z);
+    root.add(cabinet);
     cable(root,m.rubber,[[x,2,z],[x,2.4,z-.1],[x+1.5,2.4,z-.1],[x+1.5,.05,z]],.027);
   }
   for(const [x,z] of [[-97,36],[-100,38],[-64,38],[-58,-25],[-104,-28]]) pallet(x,0,z);

@@ -70,6 +70,26 @@ export function createRendering(renderer: THREE.WebGLRenderer, world: THREE.Scen
       o.visible=camera.position.distanceToSquared(o.userData.detailCenter)<distance*distance;
     }
   }
+  function render(sheltered = false) {
+    toolCamera.copy(camera, false);
+    toolCamera.layers.set(1);
+    toolCamera.updateMatrixWorld();
+    localScene();
+    const updateSun = sun.shadow.autoUpdate;
+    // The fixed sun already has a depth map from outside. Below the slab,
+    // an outdoor shadow redraw cannot affect the player or the interior route.
+    if (sheltered && sun.shadow.map) sun.shadow.autoUpdate=false;
+    try {
+      if(quality==='high')composer.render();
+      else{
+        renderer.setRenderTarget(null);renderer.clear();
+        renderer.render(world,camera);
+        renderer.clearDepth();renderer.render(weapons,toolCamera);
+      }
+    } finally {
+      sun.shadow.autoUpdate=updateSun;
+    }
+  }
   return {
     bindMap(map:THREE.Group, blockedDistance: WorldQueries['blockedDistance']){
       fixtureVolume?.dispose();
@@ -91,19 +111,38 @@ export function createRendering(renderer: THREE.WebGLRenderer, world: THREE.Scen
     setQuality(next: string) {
       quality = next;last.x=Infinity;
       sun.shadow.mapSize.setScalar(next === 'low' ? 2048 : 4096);
+      sun.shadow.needsUpdate = true;
       bloom.enabled = next === 'high';
       occlusion.enabled = next === 'high';
     },
-    render() {
-      toolCamera.copy(camera, false);
-      toolCamera.layers.set(1);
-      toolCamera.updateMatrixWorld();
-      localScene();
-      if(quality==='high')composer.render();
-      else{
-        renderer.setRenderTarget(null);renderer.clear();
-        renderer.render(world,camera);
-        renderer.clearDepth();renderer.render(weapons,toolCamera);
+    render,
+    async primeViews(views: readonly { eye:THREE.Vector3; target:THREE.Vector3 }[],
+      prepare:(eye:THREE.Vector3)=>void) {
+      const position=camera.position.clone(), rotation=camera.quaternion.clone(), fov=camera.fov;
+      const shadowAutoUpdate=sun.shadow.autoUpdate;
+      try {
+        camera.fov=Math.max(92,fov);
+        camera.updateProjectionMatrix();
+        // Shadow casters in the broad daylight view are uploaded once. The later
+        // views exercise the actual color pipeline, including newly visible geometry.
+        for (const {eye,target} of views) {
+          camera.position.copy(eye);
+          camera.lookAt(target);
+          camera.updateMatrixWorld();
+          localScene();
+          prepare(eye);
+          await renderer.compileAsync(world,camera);
+          render();
+          sun.shadow.autoUpdate=false;
+        }
+      } finally {
+        camera.position.copy(position);
+        camera.quaternion.copy(rotation);
+        camera.fov=fov;
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        sun.shadow.autoUpdate=shadowAutoUpdate;
+        last.x=Infinity;
       }
     },
     dispose() { fixtureVolume?.dispose(); composer.dispose(); occlusion.dispose(); bloom.dispose(); output.dispose(); environment.dispose(); },
